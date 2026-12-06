@@ -383,7 +383,7 @@ function StrategyBuilderContent() {
                         <div className="flex items-center justify-center gap-1">
                           <button
                             onClick={saveEdit}
-                            className="rounded-lg p-1.5 text-emerald-600 transition-all hover:bg-success/10"
+                            className="rounded-lg p-1.5 text-success transition-all hover:bg-success/10"
                             title="Save changes"
                           >
                             <Check className="h-4 w-4" />

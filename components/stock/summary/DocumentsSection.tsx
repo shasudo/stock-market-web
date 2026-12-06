@@ -13,12 +13,12 @@ import type {
 const ACTIONS_PREVIEW = 8;
 
 const KIND_STYLES: Readonly<Record<CorporateActionKind, { label: string; className: string }>> = {
-  dividend: { label: "Dividend", className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
+  dividend: { label: "Dividend", className: "bg-success/10 text-success dark:text-emerald-300" },
   bonus: { label: "Bonus", className: "bg-primary/10 text-primary" },
   split: { label: "Split", className: "bg-secondary text-secondary-foreground" },
   rights: { label: "Rights", className: "bg-amber-500/10 text-amber-700 dark:text-amber-300" },
   buyback: { label: "Buyback", className: "bg-success/10 text-success" },
-  demerger: { label: "Demerger", className: "bg-rose-500/10 text-rose-700 dark:text-rose-300" },
+  demerger: { label: "Demerger", className: "bg-error/10 text-error dark:text-rose-300" },
   other: { label: "Other", className: "bg-muted text-muted-foreground" },
 };
 

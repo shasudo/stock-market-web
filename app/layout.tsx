@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Fraunces } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import TerminalShell from "@/components/shell/TerminalShell";
@@ -11,14 +11,8 @@ const inter = Inter({
   display: "swap",
 });
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "UpperWick - Institutional Trading Terminal",
+  title: "Gainstox - Institutional Trading Terminal",
   description: "Institutional-grade stock market data and portfolio management",
 };
 
@@ -30,7 +24,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${fraunces.variable}`}
+      className={inter.variable}
       suppressHydrationWarning
     >
       <head>
@@ -48,9 +42,9 @@ export default function RootLayout({
             toastOptions={{
               duration: 4000,
               style: {
-                background: "#221A12",
-                color: "#F8F5EF",
-                border: "1px solid #3A3129",
+                background: "#0C1F18",
+                color: "#F5EFE2",
+                border: "1px solid #33463C",
                 borderRadius: "8px",
                 padding: "14px 20px",
                 fontSize: "14px",
@@ -58,14 +52,14 @@ export default function RootLayout({
               },
               success: {
                 iconTheme: {
-                  primary: "#1E8E4E",
-                  secondary: "#F8F5EF",
+                  primary: "#2E9E63",
+                  secondary: "#F5EFE2",
                 },
               },
               error: {
                 iconTheme: {
-                  primary: "#C0392B",
-                  secondary: "#F8F5EF",
+                  primary: "#C0453A",
+                  secondary: "#F5EFE2",
                 },
               },
             }}

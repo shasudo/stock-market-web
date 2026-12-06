@@ -1356,9 +1356,9 @@ const StockTable = ({
     },
     {
       superHeaderClass:
-        "text-purple-700 dark:text-purple-300 bg-purple-50/90 dark:bg-purple-400/10 border-b border-purple-200 dark:border-purple-400/30 border-r border-purple-200 dark:border-purple-400/30",
+        "text-purple dark:text-purple-300 bg-purple-50/90 dark:bg-purple-400/10 border-b border-purple-200 dark:border-purple-400/30 border-r border-purple-200 dark:border-purple-400/30",
       subHeaderClass:
-        "text-purple-700 dark:text-purple-300 bg-purple-50/50 dark:bg-purple-400/10 border-r border-purple-100 dark:border-purple-400/20",
+        "text-purple dark:text-purple-300 bg-purple-50/50 dark:bg-purple-400/10 border-r border-purple-100 dark:border-purple-400/20",
     },
     {
       superHeaderClass:
@@ -1554,7 +1554,7 @@ const StockTable = ({
                     : (stock.percentChange ?? 0);
                 const colorClass =
                   displayedNetChange > 0
-                    ? "text-emerald-600 dark:text-emerald-400"
+                    ? "text-success dark:text-emerald-400"
                     : displayedNetChange < 0
                       ? "text-error dark:text-rose-400"
                       : "text-muted-foreground";
@@ -3643,7 +3643,7 @@ function MarketPageContent({
                 setSortOrder("desc");
                 setCurrentPage(1);
               }}
-              className="font-medium text-error dark:text-rose-400 underline underline-offset-2 hover:text-red-800 dark:hover:text-rose-300"
+              className="font-medium text-error dark:text-rose-400 underline underline-offset-2 hover:text-error dark:hover:text-rose-300"
             >
               Clear
             </button>
@@ -3993,7 +3993,7 @@ function MarketPageContent({
             </p>
             <button
               onClick={() => void fetchMarketData(1)}
-              className={`mt-2 text-sm underline ${vgs ? "text-error dark:text-rose-400 hover:text-rose-800 dark:text-rose-300 font-medium" : "text-error dark:text-rose-400 hover:text-red-800 dark:hover:text-rose-300"}`}
+              className={`mt-2 text-sm underline ${vgs ? "text-error dark:text-rose-400 hover:text-rose-800 dark:text-rose-300 font-medium" : "text-error dark:text-rose-400 hover:text-error dark:hover:text-rose-300"}`}
             >
               Try again
             </button>

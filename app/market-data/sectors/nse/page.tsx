@@ -10,7 +10,7 @@ export default function NSESectorsPage() {
       title="NSE Sectors"
       description="Sector-wise Performance on National Stock Exchange"
       icon={PieChart}
-      iconWrapperClassName="bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/30"
+      iconWrapperClassName="bg-purple-500/10 border border-purple-500/30"
       iconClassName="text-purple-400"
     />
   );

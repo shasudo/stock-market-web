@@ -1436,7 +1436,7 @@ function renderWatchlistCell(
                 <button
                   onClick={() => handlers.onRemove(meta.id)}
                   aria-label={`Remove ${row.tradingSymbol}`}
-                  className="p-1 text-muted-foreground hover:text-rose-700 hover:bg-rose-600/10 rounded-md transition-all dark:hover:text-rose-300"
+                  className="p-1 text-muted-foreground hover:text-error hover:bg-rose-600/10 rounded-md transition-all dark:hover:text-rose-300"
                   title="Remove"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1467,7 +1467,7 @@ function renderWatchlistCell(
     case "netChange":
       return (
         <span
-          className={`font-mono font-bold num-font ${row.netChange >= 0 ? "text-emerald-600" : "text-rose-600"}`}
+          className={`font-mono font-bold num-font ${row.netChange >= 0 ? "text-success" : "text-error"}`}
         >
           {row.netChange >= 0 ? "+" : ""}
           {row.netChange.toFixed(2)}
@@ -1478,8 +1478,8 @@ function renderWatchlistCell(
         <span
           className={`inline-flex px-2 py-0.5 rounded-full text-xs font-mono font-bold border num-font ${
             row.changePercent >= 0
-              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-              : "bg-rose-50 text-rose-700 border-rose-200"
+              ? "bg-success/10 text-success border-success/30"
+              : "bg-error/10 text-error border-error/30"
           }`}
         >
           {row.changePercent >= 0 ? "+" : ""}
@@ -1493,7 +1493,7 @@ function renderWatchlistCell(
         <span
           className={`inline-flex px-2 py-0.5 rounded-full text-xs font-bold border ${
             meta.trend === "Bullish"
-              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+              ? "bg-success/10 text-success border-success/30"
               : meta.trend === "Bearish"
                 ? "bg-rose-600/10 text-rose-800 border-rose-600/25 dark:bg-rose-400/10 dark:text-rose-300 dark:border-rose-400/25"
                 : "bg-muted text-muted-foreground border-border"
@@ -1545,7 +1545,7 @@ function renderWatchlistCell(
       return meta ? `₹${meta.entry.toFixed(2)}` : "-";
     case "stopLoss":
       return meta ? (
-        <span className="font-mono font-bold text-rose-600 num-font">
+        <span className="font-mono font-bold text-error num-font">
           ₹{meta.stopLoss.toFixed(2)}
         </span>
       ) : (
@@ -3561,8 +3561,8 @@ export default function VgsReddyStrategiesPage() {
               onClick={() => setActiveTrendDirection("up")}
               className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
                 activeTrendDirection === "up"
-                  ? "bg-emerald-500 text-white shadow-xs dark:text-zinc-950"
-                  : "text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
+                  ? "bg-success text-white shadow-xs dark:text-zinc-950"
+                  : "text-success hover:bg-success/10 dark:text-emerald-400 dark:hover:bg-success/10"
               }`}
             >
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -3572,8 +3572,8 @@ export default function VgsReddyStrategiesPage() {
               onClick={() => setActiveTrendDirection("down")}
               className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
                 activeTrendDirection === "down"
-                  ? "bg-rose-500 text-white shadow-xs dark:text-zinc-950"
-                  : "text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                  ? "bg-error text-white shadow-xs dark:text-zinc-950"
+                  : "text-error hover:bg-error/10 dark:text-rose-400 dark:hover:bg-error/10"
               }`}
             >
               <ArrowDownRight className="w-3.5 h-3.5" />
@@ -3899,7 +3899,7 @@ export default function VgsReddyStrategiesPage() {
           {activeSource === "screening" && screeningError && (
             <p
               role="alert"
-              className="mx-5 mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 font-medium"
+              className="mx-5 mt-3 rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-xs text-error font-medium"
             >
               {screeningError}
             </p>
@@ -4098,7 +4098,7 @@ export default function VgsReddyStrategiesPage() {
                     </span>
                   )}
                   {symbolLookup.status === "found" && (
-                    <span className="text-emerald-600 inline-flex items-center gap-1">
+                    <span className="text-success inline-flex items-center gap-1">
                       <Check className="w-3 h-3" /> {symbolLookup.companyName}
                     </span>
                   )}

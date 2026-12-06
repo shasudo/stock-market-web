@@ -387,7 +387,7 @@ function HistoricalRow({ row }: { row: HistoricalDataRowDTO }) {
   const netChange = row.netChange ?? 0;
   const colorClass =
     netChange > 0
-      ? "text-emerald-600"
+      ? "text-success"
       : netChange < 0
         ? "text-error"
         : "text-muted-foreground";
@@ -1360,7 +1360,7 @@ export default function HistoricalDataPage() {
             <button
               type="button"
               onClick={() => setRefreshVersion((version) => version + 1)}
-              className="mt-2 text-sm text-error underline hover:text-red-800"
+              className="mt-2 text-sm text-error underline hover:text-error"
             >
               Try again
             </button>

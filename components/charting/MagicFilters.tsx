@@ -40,7 +40,7 @@ export function MagicFilters({ onApply }: MagicFiltersProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-info/25 bg-gradient-to-br from-info/10 to-primary/10 p-3">
+    <div className="rounded-lg border border-info/25 bg-info/10 p-3">
       <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-info">
         <Wand2 className="h-3.5 w-3.5" /> Magic filters
       </div>

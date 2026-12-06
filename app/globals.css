@@ -4,91 +4,92 @@
 
 :root {
   color-scheme: light;
-  /* Paper & Ink — warm paper canvas, ink text, racing-green accent. */
-  --background: 42 30% 96.5%;
-  --foreground: 26 26% 13%;
-  --card: 40 40% 99%;
-  --card-foreground: 26 26% 13%;
-  --popover: 40 40% 99%;
-  --popover-foreground: 26 26% 13%;
+  /* Gainstox Terminal — white canvas, soft-gray chrome, neutral ink, one blue accent.
+     Rule from industry research: accent never doubles as a trade color. */
+  --background: 0 0% 100%;
+  --foreground: 213 13% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 213 13% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 213 13% 14%;
 
-  /* Racing green — the single accent. */
-  --primary: 154 72% 24%;
-  --primary-foreground: 42 30% 97%;
-  --secondary: 42 24% 90%;
-  --secondary-foreground: 26 26% 13%;
-  --muted: 42 22% 92%;
-  --muted-foreground: 30 12% 42%;
-  --accent: 42 24% 90%;
-  --accent-foreground: 26 26% 13%;
-  --destructive: 4 66% 36%;
-  --destructive-foreground: 42 30% 97%;
-  --border: 36 20% 82%;
-  --input: 36 20% 82%;
-  --ring: 154 72% 24%;
+  /* Dodger blue — the single accent: primary buttons, links, active tabs, focus. */
+  --primary: 224 100% 58%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 20% 96%;
+  --secondary-foreground: 213 13% 14%;
+  --muted: 220 14% 94%;
+  --muted-foreground: 215 12% 42%;
+  --accent: 220 14% 94%;
+  --accent-foreground: 224 100% 45%;
+  --destructive: 355 88% 58%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 212 16% 84%;
+  --input: 212 16% 84%;
+  --ring: 224 100% 58%;
   --radius: 0.5rem;
 
-  /* Market semantics — deep green up / oxblood down on paper. */
-  --success: 154 70% 28%;
-  --error: 4 68% 36%;
+  /* Market semantics — teal up / red down at text-safe depths, never color-alone. */
+  --success: 170 82% 27%;
+  --error: 355 88% 58%;
   --warning: 32 88% 36%;
   --info: 200 70% 34%;
-  --purple: 30 12% 45%;
-  --indigo: 154 60% 30%;
+  --purple: 262 48% 54%;
+  --indigo: 224 75% 58%;
 
-  /* Ink hairline rules — flat ledger surfaces, never boxes with shadows. */
-  --ink-line: 26 26% 13%;
+  /* Hairline rules — flat ledger surfaces, never boxes with shadows. */
+  --ink-line: 213 13% 14%;
   --card-shadow: none;
 
-  /* Legacy table tokens — mapped onto the paper system. */
-  --apple-table-bg: 40 40% 99%;
-  --apple-row-even: 40 40% 99%;
-  --apple-row-odd: 42 26% 96%;
-  --apple-row-hover: 154 60% 93%;
-  --apple-header-bg: 42 24% 94%;
-  --apple-border: 36 20% 82%;
+  /* Legacy table tokens — mapped onto the neutral system. */
+  --apple-table-bg: 0 0% 100%;
+  --apple-row-even: 0 0% 100%;
+  --apple-row-odd: 220 20% 97%;
+  --apple-row-hover: 224 100% 96%;
+  --apple-header-bg: 220 20% 96%;
+  --apple-border: 212 16% 84%;
 }
 
 .dark {
   color-scheme: dark;
-  /* Lit Ledger — espresso-ink canvas, cream-ink text, phosphor green accent. */
-  --background: 24 24% 6%;
-  --foreground: 40 32% 93%;
-  --card: 24 20% 8.5%;
-  --card-foreground: 40 32% 93%;
-  --popover: 24 20% 8.5%;
-  --popover-foreground: 40 32% 93%;
+  /* Gainstox night desk — near-black canvas, navy-black surfaces, phosphor blue accent. */
+  --background: 200 20% 3%;
+  --foreground: 0 0% 100%;
+  --card: 225 28% 10%;
+  --card-foreground: 0 0% 100%;
+  --popover: 225 28% 10%;
+  --popover-foreground: 0 0% 100%;
 
-  --primary: 152 58% 60%;
-  --primary-foreground: 24 25% 9%;
-  --secondary: 24 14% 13%;
-  --secondary-foreground: 40 32% 93%;
-  --muted: 24 14% 12%;
-  --muted-foreground: 33 14% 62%;
-  --accent: 24 14% 15%;
-  --accent-foreground: 152 55% 66%;
-  --destructive: 4 75% 66%;
-  --destructive-foreground: 24 25% 9%;
-  --border: 28 16% 19%;
-  --input: 28 16% 21%;
-  --ring: 152 55% 58%;
+  --primary: 224 100% 66%;
+  --primary-foreground: 224 40% 10%;
+  --secondary: 225 20% 13%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 225 18% 12%;
+  --muted-foreground: 220 12% 62%;
+  --accent: 225 20% 15%;
+  --accent-foreground: 224 100% 74%;
+  --destructive: 355 85% 68%;
+  --destructive-foreground: 224 40% 10%;
+  --border: 213 15% 19%;
+  --input: 213 15% 22%;
+  --ring: 224 100% 66%;
 
-  --success: 150 60% 60%;
-  --error: 4 78% 68%;
+  --success: 170 65% 55%;
+  --error: 355 85% 68%;
   --warning: 38 85% 62%;
   --info: 200 75% 65%;
-  --purple: 32 12% 60%;
-  --indigo: 154 60% 62%;
+  --purple: 262 70% 76%;
+  --indigo: 224 80% 72%;
 
-  --ink-line: 40 28% 91%;
+  --ink-line: 0 0% 100%;
   --card-shadow: none;
 
-  --apple-table-bg: 24 18% 10.5%;
-  --apple-row-even: 24 18% 10.5%;
-  --apple-row-odd: 24 18% 8.5%;
-  --apple-row-hover: 154 55% 16%;
-  --apple-header-bg: 24 18% 9%;
-  --apple-border: 28 16% 19%;
+  --apple-table-bg: 225 25% 11%;
+  --apple-row-even: 225 25% 11%;
+  --apple-row-odd: 225 28% 10%;
+  --apple-row-hover: 224 100% 18%;
+  --apple-header-bg: 225 25% 9%;
+  --apple-border: 213 15% 19%;
 }
 
 @theme inline {
@@ -117,12 +118,14 @@
   --color-info: hsl(var(--info));
   --color-purple: hsl(var(--purple));
   --color-indigo: hsl(var(--indigo));
-  --font-display: var(--font-display);
-  --radius-2xl: 0.625rem;
-  --radius-3xl: 0.75rem;
-  --radius-xl: var(--radius);
-  --radius-lg: calc(var(--radius) - 0.125rem);
-  --radius-md: calc(var(--radius) - 0.25rem);
+  /* Display type resolves to Inter: terminal analysis uses one grotesque,
+     no editorial serif (TradingView data-driven minimalism). */
+  --font-display: var(--font-inter);
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+  --radius-xl: 0.75rem;
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 0.125rem);
   --radius-sm: calc(var(--radius) - 0.25rem);
 }
 
@@ -313,10 +316,10 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Lit Ledger hero numerals — old-style serif figures for headline prices,
-   P&L and stat values. Printed-ledger voice, tabular where supported. */
+/* Hero numerals — tabular Inter figures for headline prices, P&L and
+   stat values. Terminal voice: stable widths, no serif. */
 .hero-num {
-  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+  font-family: var(--font-inter), -apple-system, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.01em;
 }
@@ -324,6 +327,16 @@ body {
 .num-font {
   font-family: var(--font-inter), -apple-system, BlinkMacSystemFont,
     "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+/* Keyboard focus is always the blue accent — never remove it.
+   Layered under utilities so components with their own focus ring
+   (e.g. shadcn buttons) keep exactly one indicator. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
 }
 
 /* Restrained focus rings — active/focus states only. */

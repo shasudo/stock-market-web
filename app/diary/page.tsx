@@ -742,7 +742,7 @@ function DiaryCard({
             className="p-1.5 rounded-lg hover:bg-error/20 transition-colors"
             title="Delete"
           >
-            <Trash2 className="h-4 w-4 text-red-500" />
+            <Trash2 className="h-4 w-4 text-error" />
           </button>
         </div>
       </div>

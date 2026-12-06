@@ -10,7 +10,7 @@ export default function BSESectorsPage() {
       title="BSE Sectors"
       description="Sector-wise Performance on Bombay Stock Exchange"
       icon={PieChart}
-      iconWrapperClassName="bg-gradient-to-br from-orange-500/20 to-amber-500/20 border border-orange-500/30"
+      iconWrapperClassName="bg-orange-500/10 border border-orange-500/30"
       iconClassName="text-orange-400"
     />
   );

@@ -40,7 +40,7 @@ function rupees(value: number | null): string {
 
 function Signed({ value, suffix = "" }: { value: number | null; suffix?: string }) {
   if (value === null) return <span className="text-muted-foreground">—</span>;
-  const tone = value > 0 ? "text-emerald-600 dark:text-emerald-400" : value < 0 ? "text-rose-600 dark:text-rose-400" : "text-foreground";
+  const tone = value > 0 ? "text-success dark:text-emerald-400" : value < 0 ? "text-error dark:text-rose-400" : "text-foreground";
   return (
     <span className={`font-semibold ${tone}`}>
       {value > 0 ? "+" : ""}

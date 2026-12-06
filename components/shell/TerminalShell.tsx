@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
-import { UpperWickMark } from "@/components/brand/UpperWickMark";
+import { GainstoxMark } from "@/components/brand/GainstoxMark";
 import toast from "react-hot-toast";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useTheme } from "@/components/ThemeProvider";
@@ -39,10 +39,18 @@ export default function TerminalShell({ children }: { children: React.ReactNode 
     router.push("/");
   };
 
+  const isChart = pathname.startsWith("/chart");
+
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div
+      className={
+        isChart
+          ? "flex h-dvh flex-col overflow-hidden bg-background text-foreground"
+          : "flex min-h-screen flex-col bg-background text-foreground"
+      }
+    >
       <MarketTicker />
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-40 w-full shrink-0 border-b border-border bg-background/95 backdrop-blur">
         <div className="flex h-14 items-center gap-2 px-3 lg:px-4">
           {isAuthenticated && (
             <>
@@ -68,10 +76,10 @@ export default function TerminalShell({ children }: { children: React.ReactNode 
             href={isAuthenticated ? "/dashboard" : "/"}
             className="flex items-center gap-2.5"
           >
-            <UpperWickMark className="h-8 w-8" />
+            <GainstoxMark className="h-8 w-8" />
             <div className="flex flex-col leading-none">
               <span className="font-display text-[17px] font-semibold tracking-tight">
-                Upper<span className="text-primary">Wick</span>
+                Gain<span className="text-primary">stox</span>
               </span>
               <span className="mt-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
                 Institutional Terminal
@@ -122,15 +130,23 @@ export default function TerminalShell({ children }: { children: React.ReactNode 
       <div className="flex min-h-0 flex-1">
         {isAuthenticated && (
           <aside
-            className={`sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 border-r border-border bg-card lg:block ${
-              collapsed ? "w-14" : "w-60"
-            }`}
+            className={
+              isChart
+                ? `hidden min-h-0 shrink-0 self-stretch border-r border-border bg-card lg:block ${
+                    collapsed ? "w-14" : "w-60"
+                  }`
+                : `sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 border-r border-border bg-card lg:block ${
+                    collapsed ? "w-14" : "w-60"
+                  }`
+            }
           >
             <Sidebar collapsed={collapsed} />
           </aside>
         )}
-        <main className="min-w-0 flex-1">
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-5 lg:px-6">{children}</div>
+        <main className={isChart ? "flex min-h-0 min-w-0 flex-1" : "min-w-0 flex-1"}>
+          <div className={isChart ? "flex min-h-0 min-w-0 flex-1" : "w-full px-4 py-5 lg:px-6"}>
+            {children}
+          </div>
         </main>
       </div>
 

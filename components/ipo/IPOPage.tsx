@@ -61,7 +61,7 @@ function times(value: number | null): string {
 
 function signedPct(value: number | null): React.ReactNode {
   if (value === null || !Number.isFinite(value)) return <span className="text-muted-foreground">—</span>;
-  const tone = value > 0 ? "text-emerald-600 dark:text-emerald-400" : value < 0 ? "text-rose-600 dark:text-rose-400" : "text-foreground";
+  const tone = value > 0 ? "text-success dark:text-emerald-400" : value < 0 ? "text-error dark:text-rose-400" : "text-foreground";
   return (
     <span className={`font-semibold ${tone}`}>
       {value > 0 ? "+" : ""}
@@ -119,7 +119,7 @@ function SubscriptionBars({ subscription }: { subscription: IpoSubscription | nu
             <span className={`text-muted-foreground ${key === "total" ? "font-bold text-foreground" : ""}`}>{label}</span>
             <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className={`h-full rounded-full ${value >= 1 ? "bg-emerald-500" : "bg-amber-500"}`}
+                className={`h-full rounded-full ${value >= 1 ? "bg-success" : "bg-amber-500"}`}
                 style={{ width: `${Math.max(2, Math.min(100, (value / max) * 100))}%` }}
               />
             </div>
@@ -157,7 +157,7 @@ function Timeline({ issue }: { issue: IpoIssue }) {
       {steps.map(([label, date]) => {
         const done = date !== null && date <= today;
         return (
-          <li key={label} className={`rounded-lg border px-2 py-1.5 ${done ? "border-emerald-500/40 bg-emerald-500/5" : "border-border"}`}>
+          <li key={label} className={`rounded-lg border px-2 py-1.5 ${done ? "border-success/40 bg-success/5" : "border-border"}`}>
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
             <p className="text-xs font-semibold text-foreground">{day(date)}</p>
           </li>
@@ -224,7 +224,7 @@ function IssueCard({ issue }: { issue: IpoIssue }) {
         </div>
         <span
           className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
-            issue.status === "open" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-primary/10 text-primary"
+            issue.status === "open" ? "bg-success/15 text-success dark:text-emerald-300" : "bg-primary/10 text-primary"
           }`}
         >
           <CalendarClock className="h-3.5 w-3.5" aria-hidden />

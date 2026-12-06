@@ -268,7 +268,7 @@ export default function FiiDiiTradingPage() {
                       </th>
                       <th
                         colSpan={3}
-                        className="py-2.5 px-3.5 text-center text-xs font-bold text-purple-700 uppercase tracking-wider bg-purple-50/50 select-none"
+                        className="py-2.5 px-3.5 text-center text-xs font-bold text-purple uppercase tracking-wider bg-purple-50/50 select-none"
                       >
                         DII (₹ Crores)
                       </th>
@@ -413,7 +413,7 @@ export default function FiiDiiTradingPage() {
                       </th>
                       <th
                         colSpan={3}
-                        className="py-2.5 px-3.5 text-center text-xs font-bold text-purple-700 uppercase tracking-wider bg-purple-50/50 select-none"
+                        className="py-2.5 px-3.5 text-center text-xs font-bold text-purple uppercase tracking-wider bg-purple-50/50 select-none"
                       >
                         DII (₹ Crores)
                       </th>

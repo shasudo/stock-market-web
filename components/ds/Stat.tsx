@@ -28,8 +28,8 @@ export function Stat({
         <p
           className={cn(
             "mt-0.5 text-xs font-medium tabular-nums",
-            tone === "up" && "text-emerald-700 dark:text-emerald-300",
-            tone === "down" && "text-rose-700 dark:text-rose-300",
+            tone === "up" && "text-success dark:text-emerald-300",
+            tone === "down" && "text-error dark:text-rose-300",
             tone === "flat" && "text-muted-foreground",
           )}
         >

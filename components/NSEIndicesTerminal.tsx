@@ -51,11 +51,11 @@ const RATING_RANK: Readonly<Record<TechnicalRating, number>> = {
   "Very Bullish": 4,
 };
 const RATING_STYLE: Readonly<Record<TechnicalRating, string>> = {
-  "Very Bullish": "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  Bullish: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  "Very Bullish": "bg-success/15 text-success dark:text-emerald-300",
+  Bullish: "bg-success/10 text-success dark:text-emerald-400",
   Neutral: "bg-muted text-muted-foreground",
-  Bearish: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
-  "Very Bearish": "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+  Bearish: "bg-error/10 text-error dark:text-rose-400",
+  "Very Bearish": "bg-error/15 text-error dark:text-rose-300",
 };
 
 const TH = "whitespace-nowrap px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground";
@@ -73,7 +73,7 @@ function compact(value: number | null | undefined): string {
 
 function tone(value: number | null | undefined): string {
   if (value === null || value === undefined || value === 0) return "text-foreground";
-  return value > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
+  return value > 0 ? "text-success dark:text-emerald-400" : "text-error dark:text-rose-400";
 }
 
 function Signed({ value, suffix = "", decimals = 2 }: { value: number | null | undefined; suffix?: string; decimals?: number }) {
@@ -138,7 +138,7 @@ function columnsFor(view: View): Column[] {
           value: (row) => row.technical?.rsi14 ?? null,
           render: (row) => {
             const value = row.technical?.rsi14 ?? null;
-            const color = value === null ? "" : value >= 70 ? "text-rose-600 dark:text-rose-400" : value <= 30 ? "text-emerald-600 dark:text-emerald-400" : "text-foreground";
+            const color = value === null ? "" : value >= 70 ? "text-error dark:text-rose-400" : value <= 30 ? "text-success dark:text-emerald-400" : "text-foreground";
             return <span className={`font-semibold ${color}`}>{fmt(value, 1)}</span>;
           },
         },
@@ -191,13 +191,13 @@ function columnsFor(view: View): Column[] {
       });
       return [
         ltp,
-        pivot("s3", "S3", "text-rose-700 dark:text-rose-300"),
-        pivot("s2", "S2", "text-rose-600 dark:text-rose-400"),
+        pivot("s3", "S3", "text-error dark:text-rose-300"),
+        pivot("s2", "S2", "text-error dark:text-rose-400"),
         pivot("s1", "S1", "text-rose-500 dark:text-rose-400"),
         pivot("pivot", "Pivot", "font-semibold text-foreground"),
         pivot("r1", "R1", "text-emerald-500 dark:text-emerald-400"),
-        pivot("r2", "R2", "text-emerald-600 dark:text-emerald-400"),
-        pivot("r3", "R3", "text-emerald-700 dark:text-emerald-300"),
+        pivot("r2", "R2", "text-success dark:text-emerald-400"),
+        pivot("r3", "R3", "text-success dark:text-emerald-300"),
       ];
     }
   }
@@ -357,7 +357,7 @@ export default function NSEIndicesTerminal() {
           </div>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-              <span className={`h-2 w-2 rounded-full ${listError || list?.degraded ? "bg-orange-500" : "bg-emerald-500 animate-pulse"}`} />
+              <span className={`h-2 w-2 rounded-full ${listError || list?.degraded ? "bg-orange-500" : "bg-success animate-pulse"}`} />
               {list?.asOf ? `NSE as of ${list.asOf}` : "Loading…"}
             </span>
             <button

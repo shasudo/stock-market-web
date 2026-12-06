@@ -402,7 +402,7 @@ export function SummaryPriceChart({
               className="h-3.5 w-3.5 accent-rose-500"
             />
             <span
-              className="inline-block h-0.5 w-4 bg-rose-500"
+              className="inline-block h-0.5 w-4 bg-error"
               aria-hidden="true"
             />
             200 DMA

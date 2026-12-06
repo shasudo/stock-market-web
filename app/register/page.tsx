@@ -12,7 +12,7 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import { UpperWickMark } from "@/components/brand/UpperWickMark";
+import { GainstoxMark } from "@/components/brand/GainstoxMark";
 import {
   isRegisterResponse,
   type ApiErrorResponse,
@@ -151,9 +151,9 @@ export default function RegisterPage() {
           </Link>
 
           <div className="mb-8 flex items-center gap-2.5">
-            <UpperWickMark className="h-8 w-8" />
+            <GainstoxMark className="h-8 w-8" />
             <span className="text-xl font-semibold tracking-tight text-foreground">
-              Upper<span className="text-primary">Wick</span>
+              Gain<span className="text-primary">stox</span>
             </span>
           </div>
 

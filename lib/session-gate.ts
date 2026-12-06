@@ -169,7 +169,7 @@ export async function verifyAccessToken(
   if (accessToken === "") {
     return false;
   }
-  const origin = process.env.API_ORIGIN ?? "https://129-225-78-203.nip.io";
+  const origin = process.env.API_ORIGIN ?? "https://gainstox.com";
   // Market and settings endpoints answer 200 without a token, so they prove
   // nothing. The watchlist is user-scoped: it 401s strangers and 200s owners.
   try {

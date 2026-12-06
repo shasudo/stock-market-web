@@ -110,14 +110,14 @@ export function resolveCanvasTheme(
       display.axisTextColor,
       defaults.axisTextColor,
       "--muted-foreground",
-      "240 5% 65%",
+      "220 12% 62%",
     ),
     grid: GRID_DARK,
     axisLine: pick(
       display.axisLineColor,
       defaults.axisLineColor,
       "--border",
-      "240 5% 16%",
+      "213 15% 19%",
     ),
     // Mid-gray crosshair stays legible on both canvas tones.
     crosshair: display.crosshairColor,
@@ -125,10 +125,10 @@ export function resolveCanvasTheme(
       display.watermarkColor,
       defaults.watermarkColor,
       "--border",
-      "240 5% 16%",
+      "213 15% 19%",
     ),
-    separator: themeHsl("--border", "240 5% 16%"),
-    separatorHover: themeHsl("--muted-foreground", "240 5% 65%"),
+    separator: themeHsl("--border", "213 15% 19%"),
+    separatorHover: themeHsl("--muted-foreground", "220 12% 62%"),
   };
 }
 
@@ -150,9 +150,9 @@ export function resolveCoreCanvasTheme(isDark: boolean): CoreCanvasTheme {
     };
   }
   return {
-    background: themeHsl("--card", "240 6% 10%"),
-    text: themeHsl("--muted-foreground", "240 5% 65%"),
+    background: themeHsl("--card", "225 28% 10%"),
+    text: themeHsl("--muted-foreground", "220 12% 62%"),
     grid: GRID_DARK,
-    border: themeHsl("--border", "240 5% 16%"),
+    border: themeHsl("--border", "213 15% 19%"),
   };
 }
