@@ -30,8 +30,8 @@ function TrendSparkline({ positive }: { positive: boolean }) {
     <div
       className={
         positive
-          ? "h-5 w-16 text-emerald-700 dark:text-emerald-300"
-          : "h-5 w-16 text-rose-700 dark:text-rose-300"
+          ? "h-5 w-16 text-success dark:text-emerald-300"
+          : "h-5 w-16 text-error dark:text-rose-300"
       }
       aria-hidden="true"
     >

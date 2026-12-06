@@ -33,7 +33,7 @@ export function ProsConsSection({
                 >
                   <span
                     aria-hidden="true"
-                    className="mt-0.5 font-bold text-emerald-600"
+                    className="mt-0.5 font-bold text-success"
                   >
                     ✓
                   </span>

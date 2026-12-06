@@ -306,7 +306,7 @@ export default function MarketMoodPage() {
                               {comparison.score.toFixed(1)}
                             </span>
                             {delta !== null ? (
-                              <span className={`text-xs font-semibold tabular-nums ${delta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+                              <span className={`text-xs font-semibold tabular-nums ${delta >= 0 ? "text-success dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
                                 {delta >= 0 ? (
                       <TrendingUp className="h-3 w-3" aria-hidden="true" />
                     ) : (

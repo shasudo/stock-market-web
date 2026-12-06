@@ -290,7 +290,7 @@ export default function ReportsPage() {
                                         >
                                           <span className="flex items-center gap-2 font-bold text-foreground">
                                             {runPositive ? (
-                                              <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+                                              <TrendingUp className="h-3.5 w-3.5 text-success" />
                                             ) : (
                                               <TrendingDown className="h-3.5 w-3.5 text-error" />
                                             )}

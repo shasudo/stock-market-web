@@ -78,7 +78,7 @@ export default function IPOTable({
                     {isCustom(item.id) && onDeleteIPO && (
                       <button
                         onClick={() => onDeleteIPO(item.id)}
-                        className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-error/10 rounded-lg transition-colors"
+                        className="p-1.5 text-muted-foreground hover:text-error hover:bg-error/10 rounded-lg transition-colors"
                         title="Delete IPO"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />

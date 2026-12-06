@@ -32,10 +32,10 @@ const BUILDUP_LABEL: Readonly<Record<Buildup, string>> = {
   "long-unwinding": "Long Unwinding",
 };
 const BUILDUP_STYLE: Readonly<Record<Buildup, string>> = {
-  "long-buildup": "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  "short-covering": "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  "short-buildup": "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-  "long-unwinding": "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+  "long-buildup": "bg-success/15 text-success dark:text-emerald-300",
+  "short-covering": "bg-success/10 text-success dark:text-emerald-400",
+  "short-buildup": "bg-error/15 text-error dark:text-rose-300",
+  "long-unwinding": "bg-error/10 text-error dark:text-rose-400",
 };
 
 // ── formatting ─────────────────────────────────────────────────────────────
@@ -52,7 +52,7 @@ function int(value: number | null | undefined): string {
 
 function tone(value: number | null | undefined): string {
   if (value === null || value === undefined || value === 0 || !Number.isFinite(value)) return "text-foreground";
-  return value > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
+  return value > 0 ? "text-success dark:text-emerald-400" : "text-error dark:text-rose-400";
 }
 
 function signed(value: number | null | undefined, decimals = 2, suffix = ""): string {
@@ -686,11 +686,11 @@ function OptionChainCard({
           <table className="w-full min-w-[560px] border-collapse">
             <thead className="sticky top-0 z-10 bg-muted">
               <tr>
-                <th colSpan={3 + detailCols} className={`${TH} border-b border-border text-center text-emerald-700 dark:text-emerald-400`}>
+                <th colSpan={3 + detailCols} className={`${TH} border-b border-border text-center text-success dark:text-emerald-400`}>
                   Calls
                 </th>
                 <th className={`${TH} border-b border-border`} />
-                <th colSpan={3 + detailCols} className={`${TH} border-b border-border text-center text-rose-700 dark:text-rose-400`}>
+                <th colSpan={3 + detailCols} className={`${TH} border-b border-border text-center text-error dark:text-rose-400`}>
                   Puts
                 </th>
               </tr>
@@ -1369,7 +1369,7 @@ function BreadthCard({ data }: { data: FnoSnapshotResponse }) {
           <tbody>
             {(["advanced", "declined", "unchanged"] as const).map((key) => (
               <tr key={key} className="border-b border-border/60">
-                <td className={`${TD} font-semibold capitalize ${key === "advanced" ? "text-emerald-600 dark:text-emerald-400" : key === "declined" ? "text-rose-600 dark:text-rose-400" : "text-foreground"}`}>
+                <td className={`${TD} font-semibold capitalize ${key === "advanced" ? "text-success dark:text-emerald-400" : key === "declined" ? "text-error dark:text-rose-400" : "text-foreground"}`}>
                   {key}
                 </td>
                 {columns.map((column) => (
@@ -1440,7 +1440,7 @@ function BanCard({ data }: { data: FnoSnapshotResponse }) {
               <Link
                 key={symbol}
                 href={`/stock/${encodeURIComponent(symbol)}`}
-                className="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
+                className="rounded-full border border-rose-500/30 bg-error/10 px-3 py-1 text-xs font-semibold text-error hover:bg-error/20 dark:text-rose-300"
                 title={name}
               >
                 {symbol} <span className="font-normal opacity-80">· {name}</span>
@@ -1560,7 +1560,7 @@ export default function FnoSnapshotPage() {
           </div>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-              <span className={`h-2 w-2 rounded-full ${error || (data?.degraded.length ?? 0) > 0 ? "bg-orange-500" : data?.session.live ? "animate-pulse bg-emerald-500" : "bg-muted-foreground"}`} />
+              <span className={`h-2 w-2 rounded-full ${error || (data?.degraded.length ?? 0) > 0 ? "bg-orange-500" : data?.session.live ? "animate-pulse bg-success" : "bg-muted-foreground"}`} />
               {status}
             </span>
             <button

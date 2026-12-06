@@ -451,7 +451,7 @@ export default function StrategyBackTestPage() {
                     >
                       <span className="flex items-center gap-2.5 font-bold text-foreground">
                         {isPositive ? (
-                          <TrendingUp className="h-4 w-4 text-emerald-600" />
+                          <TrendingUp className="h-4 w-4 text-success" />
                         ) : (
                           <TrendingDown className="h-4 w-4 text-error" />
                         )}

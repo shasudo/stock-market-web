@@ -207,9 +207,9 @@ function SortIcon({
   }
 
   return sortOrder === "asc" ? (
-    <ChevronUp aria-hidden="true" className="ml-1 h-4 w-4 text-purple-700" />
+    <ChevronUp aria-hidden="true" className="ml-1 h-4 w-4 text-purple" />
   ) : (
-    <ChevronDown aria-hidden="true" className="ml-1 h-4 w-4 text-purple-700" />
+    <ChevronDown aria-hidden="true" className="ml-1 h-4 w-4 text-purple" />
   );
 }
 

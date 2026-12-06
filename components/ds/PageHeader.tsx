@@ -6,7 +6,7 @@ export function PageShell({ className, ...props }: React.ComponentProps<"div">) 
   return (
     <div
       data-slot="page-shell"
-      className={cn("mx-auto w-full max-w-[1400px] px-4 py-5 lg:px-6", className)}
+      className={cn("w-full px-4 py-5 lg:px-6", className)}
       {...props}
     />
   );

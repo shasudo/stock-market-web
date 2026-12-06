@@ -818,10 +818,10 @@ function PortfolioManagementContent() {
           <Table>
             <TableHeader>
               <TableRow className="border-b border-border bg-card hover:bg-primary/[0.05]">
-                <TableHead className="w-1/2 text-center text-green-500 font-bold border-r border-black">
+                <TableHead className="w-1/2 text-center text-success font-bold border-r border-black">
                   Positives
                 </TableHead>
-                <TableHead className="w-1/2 text-center text-red-500 font-bold border-r border-black">
+                <TableHead className="w-1/2 text-center text-error font-bold border-r border-black">
                   Negatives
                 </TableHead>
                 <TableHead className="w-24 text-center font-bold"></TableHead>

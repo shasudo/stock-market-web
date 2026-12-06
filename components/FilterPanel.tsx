@@ -718,7 +718,7 @@ export default function FilterPanel({
                   {chip.label}
                   <button
                     onClick={() => removeChip(chip.type, chip.value)}
-                    className="text-muted-foreground hover:text-red-500 dark:hover:text-rose-400 font-bold text-sm leading-none"
+                    className="text-muted-foreground hover:text-error dark:hover:text-rose-400 font-bold text-sm leading-none"
                   >
                     &times;
                   </button>

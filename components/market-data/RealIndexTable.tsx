@@ -211,7 +211,7 @@ export default function RealIndexTable({
                           </td>
                           <td className="px-3.5 py-2.5 text-xs text-right font-mono num-font whitespace-nowrap">
                             <span
-                              className={`font-semibold ${isGainer ? "text-emerald-600" : "text-error"}`}
+                              className={`font-semibold ${isGainer ? "text-success" : "text-error"}`}
                             >
                               {isGainer ? "+" : ""}
                               {index.netChange.toFixed(2)}

@@ -291,8 +291,8 @@ const SparklineChart = ({ data }: { data: number[] }) => {
       className={cn(
         "inline-block",
         isPositive
-          ? "text-emerald-700 dark:text-emerald-300"
-          : "text-rose-700 dark:text-rose-300",
+          ? "text-success dark:text-emerald-300"
+          : "text-error dark:text-rose-300",
       )}
     >
       <svg width="80" height="30" className="block" aria-hidden="true">

@@ -20,3 +20,18 @@
 		reverse_proxy 127.0.0.1:3000
 	}
 }
+
+gainstox.com, www.gainstox.com {
+
+	handle /api/v1/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle /actuator/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

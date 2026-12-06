@@ -50,7 +50,7 @@ function fmt(value: number | null | undefined): string {
 
 function Signed({ value, suffix = "", pending = false }: { value: number | null | undefined; suffix?: string; pending?: boolean }) {
   if (value === null || value === undefined || !Number.isFinite(value)) return <span className="text-muted-foreground">{pending ? "…" : "—"}</span>;
-  const tone = value > 0 ? "text-emerald-600 dark:text-emerald-400" : value < 0 ? "text-rose-600 dark:text-rose-400" : "text-foreground";
+  const tone = value > 0 ? "text-success dark:text-emerald-400" : value < 0 ? "text-error dark:text-rose-400" : "text-foreground";
   return (
     <span className={`font-semibold ${tone}`}>
       {value > 0 ? "+" : ""}
@@ -195,7 +195,7 @@ export default function BSEIndicesTerminal() {
           </div>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-              <span className={`h-2 w-2 rounded-full ${error ? "bg-orange-500" : "bg-emerald-500 animate-pulse"}`} />
+              <span className={`h-2 w-2 rounded-full ${error ? "bg-orange-500" : "bg-success animate-pulse"}`} />
               {data?.lastSyncAt
                 ? `Updated ${new Date(data.lastSyncAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} IST`
                 : "Loading…"}

@@ -151,7 +151,7 @@ export default function WatchlistChartView({
   return (
     <div className="flex flex-col gap-3">
       {/* Top Chart Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/90 bg-card/90 p-3 backdrop-blur-xl shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
@@ -474,7 +474,7 @@ export default function WatchlistChartView({
                           e.stopPropagation();
                           void onRemoveStock(activeStock.id);
                         }}
-                        className="p-1 rounded-md text-muted-foreground hover:text-rose-700 hover:bg-rose-600/10 transition-colors dark:hover:text-rose-300"
+                        className="p-1 rounded-md text-muted-foreground hover:text-error hover:bg-rose-600/10 transition-colors dark:hover:text-rose-300"
                         title="Remove from watchlist"
                       >
                         <Trash2 className="h-3.5 w-3.5" />

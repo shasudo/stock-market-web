@@ -52,11 +52,11 @@ const RATING_ORDER: Readonly<Record<TechnicalRating, number>> = {
 };
 
 const RATING_STYLE: Readonly<Record<TechnicalRating, string>> = {
-  "Very Bullish": "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  Bullish: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  "Very Bullish": "bg-success/15 text-success dark:text-emerald-300",
+  Bullish: "bg-success/10 text-success dark:text-emerald-400",
   Neutral: "bg-muted text-muted-foreground",
-  Bearish: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
-  "Very Bearish": "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+  Bearish: "bg-error/10 text-error dark:text-rose-400",
+  "Very Bearish": "bg-error/15 text-error dark:text-rose-300",
 };
 
 function flag(country: string | null): string {
@@ -75,8 +75,8 @@ function fmt(value: number | null, decimals: number): string {
 function signedClass(value: number | null): string {
   if (value === null || value === 0) return "text-foreground";
   return value > 0
-    ? "text-emerald-600 dark:text-emerald-400"
-    : "text-rose-600 dark:text-rose-400";
+    ? "text-success dark:text-emerald-400"
+    : "text-error dark:text-rose-400";
 }
 
 function Signed({ value, decimals, suffix = "" }: { value: number | null; decimals: number; suffix?: string }) {
@@ -193,7 +193,7 @@ function columnsFor(view: View, section: GlobalSectionId, pending: boolean): Col
         value: (row) => row.technical?.rsi14 ?? null,
         render: (row) => {
           const value = row.technical?.rsi14 ?? null;
-          const tone = value === null ? "" : value >= 70 ? "text-rose-600 dark:text-rose-400" : value <= 30 ? "text-emerald-600 dark:text-emerald-400" : "text-foreground";
+          const tone = value === null ? "" : value >= 70 ? "text-error dark:text-rose-400" : value <= 30 ? "text-success dark:text-emerald-400" : "text-foreground";
           return <span className={`font-semibold ${tone}`}>{fmt(value, 1)}</span>;
         },
       },
@@ -210,13 +210,13 @@ function columnsFor(view: View, section: GlobalSectionId, pending: boolean): Col
   });
   return [
     price,
-    pivot("s3", "S3", "text-rose-700 dark:text-rose-300"),
-    pivot("s2", "S2", "text-rose-600 dark:text-rose-400"),
+    pivot("s3", "S3", "text-error dark:text-rose-300"),
+    pivot("s2", "S2", "text-error dark:text-rose-400"),
     pivot("s1", "S1", "text-rose-500 dark:text-rose-400"),
     pivot("pivot", "Pivot", "font-semibold text-foreground"),
     pivot("r1", "R1", "text-emerald-500 dark:text-emerald-400"),
-    pivot("r2", "R2", "text-emerald-600 dark:text-emerald-400"),
-    pivot("r3", "R3", "text-emerald-700 dark:text-emerald-300"),
+    pivot("r2", "R2", "text-success dark:text-emerald-400"),
+    pivot("r3", "R3", "text-success dark:text-emerald-300"),
   ];
 }
 
@@ -475,7 +475,7 @@ export default function GlobalMarketsView() {
                                 <div className="flex items-center gap-1.5">
                                   <span className="whitespace-nowrap font-semibold text-foreground">{row.name}</span>
                                   {row.marketState === "open" ? (
-                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title="Market open" />
+                                    <span className="h-1.5 w-1.5 rounded-full bg-success" title="Market open" />
                                   ) : null}
                                 </div>
                                 <div className="mt-0.5 whitespace-nowrap text-[11px] text-muted-foreground">

@@ -8,7 +8,7 @@ import axios from "axios";
 import { normalizeAuthResponse } from "@/lib/api-client";
 import toast from "react-hot-toast";
 import { LogIn, Eye, EyeOff } from "lucide-react";
-import { UpperWickMark } from "@/components/brand/UpperWickMark";
+import { GainstoxMark } from "@/components/brand/GainstoxMark";
 import { LoadingSpinner } from "@/components/common";
 import {
   isLoginResponse,
@@ -79,9 +79,9 @@ function LoginForm() {
       <div className="flex flex-1 items-center justify-center p-8">
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center gap-2.5">
-            <UpperWickMark className="h-8 w-8" />
+            <GainstoxMark className="h-8 w-8" />
             <span className="text-xl font-semibold tracking-tight text-foreground">
-              Upper<span className="text-primary">Wick</span>
+              Gain<span className="text-primary">stox</span>
             </span>
           </div>
 

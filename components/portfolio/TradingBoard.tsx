@@ -553,7 +553,7 @@ export function TradingBoard({
                 ₹{Math.abs(amount).toFixed(2)}
               </span>
               <span
-                className={`text-[10px] font-mono font-bold num-font pr-1 ${positive ? "text-emerald-600" : "text-error"}`}
+                className={`text-[10px] font-mono font-bold num-font pr-1 ${positive ? "text-success" : "text-error"}`}
               >
                 {positive ? "+" : ""}
                 {percent.toFixed(2)}%

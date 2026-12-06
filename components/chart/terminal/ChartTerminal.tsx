@@ -1594,8 +1594,8 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
   return (
     <div
       ref={rootRef}
-      className={`flex flex-col bg-card text-foreground ${
-        fullscreen ? "h-screen" : "h-[calc(100dvh-7rem)] min-h-[540px]"
+      className={`bg-card text-foreground ${
+        fullscreen ? "flex h-screen flex-col" : "flex min-h-0 flex-1 flex-col"
       }`}
     >
       <TopToolbar

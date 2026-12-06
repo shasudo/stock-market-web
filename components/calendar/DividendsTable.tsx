@@ -81,7 +81,7 @@ export default function DividendsTable({
                     {isCustom(item.id) && onDeleteDividend && (
                       <button
                         onClick={() => onDeleteDividend(item.id)}
-                        className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-error/10 rounded-lg transition-colors"
+                        className="p-1.5 text-muted-foreground hover:text-error hover:bg-error/10 rounded-lg transition-colors"
                         title="Delete dividend"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
