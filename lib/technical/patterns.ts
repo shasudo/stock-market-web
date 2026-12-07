@@ -5,8 +5,94 @@ const CANDLESTICK_ALIASES: Record<string, string> = {
   "engulfing-bearish": "bearish-engulfing",
 };
 
-/** Patterns intentionally implemented by this deterministic core. */
+/**
+ * The screener's candlestick set, strongest formation first. Other detectors
+ * in this file stay for direct evaluation, but the picker, the summary scan
+ * and the capabilities only serve these ids.
+ */
 export const BASIC_CANDLESTICK_PATTERN_IDS = [
+  "morning-star",
+  "abandoned-baby-bullish",
+  "three-white-soldiers",
+  "bullish-engulfing",
+  "bullish-kicking",
+  "piercing-line",
+  "upside-tasuki-gap",
+  "bullish-harami-cross",
+  "bullish-harami",
+  "bullish-marubozu",
+  "inverted-hammer",
+  "hammer",
+  "dragonfly-doji",
+  "abandoned-baby-bearish",
+  "bearish-engulfing",
+  "identical-three-crows",
+  "dark-cloud-cover",
+  "downside-tasuki-gap",
+  "bearish-harami-cross",
+  "bearish-harami",
+  "shooting-star",
+  "hanging-man",
+  "bearish-marubozu",
+] as const;
+
+export const BASIC_CHART_SIGNAL_IDS = [
+  "breakout",
+  "breakdown",
+  "gap-up",
+  "gap-down",
+  "support-breakout",
+  "resistance-breakout",
+  "channel-breakout",
+  "range-breakout",
+  "higher-high-higher-low",
+  "lower-high-lower-low",
+  "double-top",
+  "double-bottom",
+  "head-shoulders",
+  "inverse-head-shoulders",
+  "triangle",
+  "flag",
+  "ascending-triangle",
+  "descending-triangle",
+  "symmetrical-triangle",
+  "bull-flag",
+  "bear-flag",
+  "bull-pennant",
+  "bear-pennant",
+  "rising-wedge",
+  "falling-wedge",
+  "rectangle",
+  "bullish-rectangle",
+  "bearish-rectangle",
+  "triple-top",
+  "triple-bottom",
+  "rounding-top",
+  "rounding-bottom",
+  "cup-handle",
+  "inverse-cup-handle",
+  "diamond-top",
+  "diamond-bottom",
+  "broadening-formation",
+  "megaphone",
+  "v-top",
+  "v-bottom",
+  "island-reversal-bullish",
+  "island-reversal-bearish",
+  "runaway-gap",
+  "exhaustion-gap",
+  "trend-reversal",
+  "trend-continuation",
+] as const;
+
+/**
+ * Every pattern the deterministic core can evaluate, including the ones the
+ * screener no longer serves. Direct evaluation stays whole (mirroring the Java
+ * core, whose detectors outlive the screener set); only the screener surfaces
+ * — picker, summary scan, capabilities, creation-time validation — read the
+ * smaller basic set above.
+ */
+const IMPLEMENTED_CANDLESTICK_PATTERN_IDS: ReadonlySet<string> = new Set([
   "doji",
   "dragonfly-doji",
   "gravestone-doji",
@@ -96,59 +182,12 @@ export const BASIC_CANDLESTICK_PATTERN_IDS = [
   "three-stars-in-the-south",
   "unique-three-river-bottom",
   "upside-gap-two-crows",
-] as const;
+]);
 
-export const BASIC_CHART_SIGNAL_IDS = [
-  "breakout",
-  "breakdown",
-  "gap-up",
-  "gap-down",
-  "support-breakout",
-  "resistance-breakout",
-  "channel-breakout",
-  "range-breakout",
-  "higher-high-higher-low",
-  "lower-high-lower-low",
-  "double-top",
-  "double-bottom",
-  "head-shoulders",
-  "inverse-head-shoulders",
-  "triangle",
-  "flag",
-  "ascending-triangle",
-  "descending-triangle",
-  "symmetrical-triangle",
-  "bull-flag",
-  "bear-flag",
-  "bull-pennant",
-  "bear-pennant",
-  "rising-wedge",
-  "falling-wedge",
-  "rectangle",
-  "bullish-rectangle",
-  "bearish-rectangle",
-  "triple-top",
-  "triple-bottom",
-  "rounding-top",
-  "rounding-bottom",
-  "cup-handle",
-  "inverse-cup-handle",
-  "diamond-top",
-  "diamond-bottom",
-  "broadening-formation",
-  "megaphone",
-  "v-top",
-  "v-bottom",
-  "island-reversal-bullish",
-  "island-reversal-bearish",
-  "runaway-gap",
-  "exhaustion-gap",
-  "trend-reversal",
-  "trend-continuation",
-] as const;
-
-const supportedCandlesticks = new Set<string>(BASIC_CANDLESTICK_PATTERN_IDS);
+const supportedCandlesticks: ReadonlySet<string> =
+  IMPLEMENTED_CANDLESTICK_PATTERN_IDS;
 const supportedChartSignals = new Set<string>(BASIC_CHART_SIGNAL_IDS);
+const basicCandlesticks = new Set<string>(BASIC_CANDLESTICK_PATTERN_IDS);
 
 export interface ChartSignalOptions {
   /** Number of completed candles used for a breakout or breakdown level. */
@@ -156,7 +195,7 @@ export interface ChartSignalOptions {
 }
 
 export function isBasicCandlestickPattern(id: string): boolean {
-  return supportedCandlesticks.has(id);
+  return basicCandlesticks.has(id);
 }
 
 export function isBasicChartSignal(id: string): boolean {

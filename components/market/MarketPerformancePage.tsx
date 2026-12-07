@@ -83,6 +83,7 @@ import {
   isCandlestickPendingForRow,
   isPatternPendingForRow,
   patternMatchesForRow,
+  topCandlestickMatch,
   type CandlestickMatch,
 } from "@/lib/market/candlestick-summary";
 import {
@@ -1699,16 +1700,20 @@ const StockTable = ({
 
 export type MarketPageTheme = "terminal" | "vgs";
 
+const PATTERN_SUMMARY_COLUMNS = ["Candlestick", "Chart Patterns"];
+
 function MarketPageContent({
   enableAddColumns = true,
   settingsScope = "market",
   theme = "terminal",
   includeEtfs = false,
+  hidePatternColumns = false,
 }: {
   enableAddColumns?: boolean;
   settingsScope?: string;
   theme?: MarketPageTheme;
   includeEtfs?: boolean;
+  hidePatternColumns?: boolean;
 }) {
   const vgs = theme === "vgs";
   const router = useRouter();
@@ -2104,10 +2109,14 @@ function MarketPageContent({
   }, [selectedExchange]);
 
   const isTodayTab = activeTab === "today";
-  const activeBaseColumns = isTodayTab ? todayBaseColumns : standardBaseColumns;
-  const activeToggleableBaseColumns = isTodayTab
-    ? TODAY_TOGGLEABLE_COLUMNS
-    : STANDARD_TOGGLEABLE_COLUMNS;
+  const activeBaseColumns = (isTodayTab ? todayBaseColumns : standardBaseColumns).filter(
+    (col) => !(hidePatternColumns && PATTERN_SUMMARY_COLUMNS.includes(col)),
+  );
+  const activeToggleableBaseColumns = (
+    isTodayTab ? TODAY_TOGGLEABLE_COLUMNS : STANDARD_TOGGLEABLE_COLUMNS
+  ).filter(
+    (col) => !(hidePatternColumns && PATTERN_SUMMARY_COLUMNS.includes(col)),
+  );
   const currentColumns = isTodayTab
     ? []
     : columnsByPeriod[activeTab as TimePeriod | SubTab] || [];
@@ -2814,13 +2823,12 @@ function MarketPageContent({
         group === "candlesticks"
           ? isCandlestickPendingForRow(addedPatternColumns, stockVals)
           : isPatternPendingForRow(addedPatternColumns, stockVals, group);
+      const combined = combinePatternMatches(
+        group === "candlesticks" ? summary?.candlesticks : summary?.chartPatterns,
+        addedMatches,
+      );
       return {
-        matches: combinePatternMatches(
-          group === "candlesticks"
-            ? summary?.candlesticks
-            : summary?.chartPatterns,
-          addedMatches,
-        ),
+        matches: group === "candlesticks" ? topCandlestickMatch(combined) : combined,
         pending: !summary || addedPending,
         noData: summary?.state === "no-data",
         timeframeText: patternTimeframeText,
@@ -4304,6 +4312,7 @@ export function MarketPerformancePage({
   settingsScope = "market",
   theme = "terminal",
   includeEtfs = false,
+  hidePatternColumns = false,
 }: {
   enableAddColumns?: boolean;
   /**
@@ -4323,6 +4332,8 @@ export function MarketPerformancePage({
   theme?: MarketPageTheme;
   /** List ETFs alongside stocks (Total Market Performance only). */
   includeEtfs?: boolean;
+  /** Drop the Candlestick / Chart Patterns summary columns entirely. */
+  hidePatternColumns?: boolean;
 }) {
   return (
     <Suspense fallback={<MarketPageLoading />}>
@@ -4331,6 +4342,7 @@ export function MarketPerformancePage({
         settingsScope={settingsScope}
         theme={theme}
         includeEtfs={includeEtfs}
+        hidePatternColumns={hidePatternColumns}
       />
     </Suspense>
   );

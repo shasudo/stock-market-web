@@ -10,6 +10,17 @@ export interface CandlestickMatch {
   readonly timeframeLabel: string;
 }
 
+/**
+ * Display rule for the candlestick summary cells: only the highest-priority
+ * match (first in screener order) is shown. Filtering and the filter menus
+ * still see every match.
+ */
+export function topCandlestickMatch(
+  matches: readonly CandlestickMatch[],
+): CandlestickMatch[] {
+  return matches.slice(0, 1);
+}
+
 interface MatchableValue {
   readonly state: string;
   readonly display: string;

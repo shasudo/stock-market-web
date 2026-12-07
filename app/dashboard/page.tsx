@@ -24,6 +24,7 @@ import Link from "next/link";
 import { AuthGuard, LoadingSpinner } from "@/components/common";
 import { PageHeader } from "@/components/ds";
 import { describeSyncFreshness } from "@/lib/utils";
+import { isMarketOpen } from "@/lib/market-hours";
 
 const REFRESH_INTERVAL_MS = 30_000;
 // Data older than this without a successful refresh reads as stale rather
@@ -125,6 +126,28 @@ function DashboardContent() {
     lastSyncedAt !== null &&
     nowMs !== null &&
     nowMs - lastSyncedAt.getTime() > STALE_AFTER_MS;
+  // After hours the feed is supposed to sit still, so an old timestamp is
+  // expected, not a delay: the badge only warns while the market is open.
+  const marketOpen = nowMs === null || isMarketOpen(new Date(nowMs));
+  const badgeState = !marketOpen ? "closed" : isStale ? "delayed" : "live";
+  const badgeTone =
+    badgeState === "delayed"
+      ? {
+          box: "border-destructive/30 bg-destructive/10 text-destructive",
+          dot: "bg-destructive",
+          prefix: "Sync delayed — ",
+        }
+      : badgeState === "closed"
+        ? {
+            box: "border-border bg-muted text-muted-foreground",
+            dot: "bg-muted-foreground",
+            prefix: "Market closed · ",
+          }
+        : {
+            box: "border-emerald-600/25 bg-emerald-600/10 text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300",
+            dot: "bg-emerald-600 animate-pulse dark:bg-emerald-400",
+            prefix: "Live ",
+          };
   // Date included: a bare time-of-day makes four-day-old stats read as today's.
   const lastSyncedLabel = describeSyncFreshness(stats?.lastSyncAt).label;
 
@@ -168,20 +191,10 @@ function DashboardContent() {
         meta={
           lastSyncedLabel ? (
             <div
-              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold ${
-                isStale
-                  ? "border-destructive/30 bg-destructive/10 text-destructive"
-                  : "border-emerald-600/25 bg-emerald-600/10 text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300"
-              }`}
+              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold ${badgeTone.box}`}
             >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  isStale
-                    ? "bg-destructive"
-                    : "bg-emerald-600 animate-pulse dark:bg-emerald-400"
-                }`}
-              />
-              {isStale ? "Sync delayed — " : "Live "}
+              <span className={`h-2 w-2 rounded-full ${badgeTone.dot}`} />
+              {badgeTone.prefix}
               {lastSyncedLabel}
             </div>
           ) : undefined
