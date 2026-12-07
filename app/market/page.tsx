@@ -7,6 +7,7 @@ export default function MarketPage() {
       settingsScope="market"
       theme="vgs"
       includeEtfs
+      hidePatternColumns
     />
   );
 }
