@@ -60,6 +60,10 @@ import {
   type ChartDataDTO,
 } from "@/lib/market/chart-data-client";
 import type { ChartCandle, ChartTimeframe } from "@/lib/market/chart-candles";
+import {
+  timeframeLabel as timeframeLabelText,
+  timeframeShort as timeframeShortText,
+} from "@/lib/market/chart-candles";
 import { isMarketOpen } from "@/lib/market-hours";
 import {
   alertOperatorLabel,
@@ -1558,9 +1562,13 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
     barChange !== null && previousClose
       ? (barChange / previousClose) * 100
       : null;
-  const timeframeLabel = TIMEFRAME_OPTIONS.find(
+  const timeframePreset = TIMEFRAME_OPTIONS.find(
     (option) => option.id === settings.timeframe,
-  )!;
+  );
+  const timeframeLabel = {
+    label: timeframePreset?.label ?? timeframeLabelText(settings.timeframe),
+    short: timeframePreset?.short ?? timeframeShortText(settings.timeframe),
+  };
   const barUp = (barChange ?? 0) >= 0;
   const showPropsBar =
     (tool !== null && tool !== "text") || selectedDrawing !== null;

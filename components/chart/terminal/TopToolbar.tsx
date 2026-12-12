@@ -23,7 +23,12 @@ import {
   Activity,
 } from "lucide-react";
 import { CHART_STYLES, type ChartStyle } from "@/lib/chart/chart-styles";
-import type { ChartTimeframe } from "@/lib/market/chart-candles";
+import {
+  isChartTimeframe,
+  timeframeLabel,
+  timeframeShort,
+  type ChartTimeframe,
+} from "@/lib/market/chart-candles";
 import type { SavedLayout, ScaleMode } from "./terminal-settings";
 import { Divider, Menu, MenuItem, MenuLabel, ToolbarButton } from "./ui";
 
@@ -34,12 +39,25 @@ export const TIMEFRAME_OPTIONS: readonly {
   group: "Minutes" | "Hours" | "Days";
 }[] = [
   { id: "1", short: "1m", label: "1 minute", group: "Minutes" },
+  { id: "2", short: "2m", label: "2 minutes", group: "Minutes" },
+  { id: "3", short: "3m", label: "3 minutes", group: "Minutes" },
   { id: "5", short: "5m", label: "5 minutes", group: "Minutes" },
+  { id: "10", short: "10m", label: "10 minutes", group: "Minutes" },
   { id: "15", short: "15m", label: "15 minutes", group: "Minutes" },
+  { id: "20", short: "20m", label: "20 minutes", group: "Minutes" },
+  { id: "30", short: "30m", label: "30 minutes", group: "Minutes" },
+  { id: "45", short: "45m", label: "45 minutes", group: "Minutes" },
+  { id: "75", short: "75m", label: "75 minutes", group: "Minutes" },
   { id: "60", short: "1h", label: "1 hour", group: "Hours" },
+  { id: "120", short: "2h", label: "2 hours", group: "Hours" },
+  { id: "180", short: "3h", label: "3 hours", group: "Hours" },
+  { id: "240", short: "4h", label: "4 hours", group: "Hours" },
   { id: "D", short: "D", label: "1 day", group: "Days" },
   { id: "W", short: "W", label: "1 week", group: "Days" },
   { id: "M", short: "M", label: "1 month", group: "Days" },
+  { id: "3M", short: "3M", label: "3 months", group: "Days" },
+  { id: "6M", short: "6M", label: "6 months", group: "Days" },
+  { id: "12M", short: "12M", label: "12 months", group: "Days" },
 ];
 
 interface TopToolbarProps {
@@ -130,9 +148,14 @@ const SCALE_OPTIONS: readonly { id: ScaleMode; label: string }[] = [
 ];
 
 export default function TopToolbar(props: TopToolbarProps) {
-  const timeframe = TIMEFRAME_OPTIONS.find(
+  const [customMinutes, setCustomMinutes] = useState("");
+  const preset = TIMEFRAME_OPTIONS.find(
     (option) => option.id === props.timeframe,
-  )!;
+  );
+  const timeframe = {
+    label: preset?.label ?? timeframeLabel(props.timeframe),
+    short: preset?.short ?? timeframeShort(props.timeframe),
+  };
   const style = CHART_STYLES.find((option) => option.id === props.style)!;
 
   return (
@@ -238,6 +261,35 @@ export default function TopToolbar(props: TopToolbarProps) {
                 })}
               </div>
             ))}
+            <div>
+              <MenuLabel>Custom</MenuLabel>
+              <form
+                className="flex items-center gap-1 px-3 py-1.5"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const raw = customMinutes.trim();
+                  if (!isChartTimeframe(raw)) return;
+                  props.onTimeframe(raw);
+                  setCustomMinutes("");
+                  close();
+                }}
+              >
+                <input
+                  value={customMinutes}
+                  onChange={(event) => setCustomMinutes(event.target.value)}
+                  inputMode="numeric"
+                  placeholder="Minutes"
+                  aria-label="Custom interval in minutes"
+                  className="w-full min-w-0 rounded-md border border-border bg-card px-2 py-1 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+                <button
+                  type="submit"
+                  className="shrink-0 rounded-md bg-primary px-2 py-1 text-[13px] font-semibold text-primary-foreground hover:opacity-90"
+                >
+                  Add
+                </button>
+              </form>
+            </div>
           </div>
         )}
       </Menu>

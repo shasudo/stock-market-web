@@ -1,22 +1,66 @@
 import { formatHistoricalDate } from "@/lib/historical-series";
 
-export type ChartTimeframe = "1" | "5" | "15" | "60" | "D" | "W" | "M";
+export type ChartTimeframe =
+  | "1"
+  | "2"
+  | "3"
+  | "5"
+  | "10"
+  | "15"
+  | "20"
+  | "30"
+  | "45"
+  | "60"
+  | "75"
+  | "120"
+  | "180"
+  | "240"
+  | "D"
+  | "W"
+  | "M"
+  | "3M"
+  | "6M"
+  | "12M"
+  | `${number}`;
 
 export const CHART_TIMEFRAMES: readonly ChartTimeframe[] = [
   "1",
+  "2",
+  "3",
   "5",
+  "10",
   "15",
+  "20",
+  "30",
+  "45",
   "60",
+  "75",
+  "120",
+  "180",
+  "240",
   "D",
   "W",
   "M",
+  "3M",
+  "6M",
+  "12M",
 ];
 
 export const INTRADAY_TIMEFRAMES: readonly ChartTimeframe[] = [
   "1",
+  "2",
+  "3",
   "5",
+  "10",
   "15",
+  "20",
+  "30",
+  "45",
   "60",
+  "75",
+  "120",
+  "180",
+  "240",
 ];
 
 export type ChartTime = string | number;
@@ -55,11 +99,97 @@ export interface ChartQuote {
 export const IST_OFFSET_SECONDS = 19_800;
 
 export function isIntradayTimeframe(timeframe: ChartTimeframe): boolean {
-  return INTRADAY_TIMEFRAMES.includes(timeframe);
+  return timeframeMinutes(timeframe) !== null;
 }
 
 export function isChartTimeframe(value: string): value is ChartTimeframe {
-  return (CHART_TIMEFRAMES as readonly string[]).includes(value);
+  if ((CHART_TIMEFRAMES as readonly string[]).includes(value)) return true;
+  const minutes = Number(value);
+  return (
+    Number.isInteger(minutes) && minutes >= 1 && minutes <= 480 && value !== ""
+  );
+}
+
+/** Minute multiples (1–480) for intraday bars; null for D/W/M/3M/6M/12M. */
+export function timeframeMinutes(timeframe: ChartTimeframe): number | null {
+  if (
+    timeframe === "D" ||
+    timeframe === "W" ||
+    timeframe === "M" ||
+    timeframe === "3M" ||
+    timeframe === "6M" ||
+    timeframe === "12M"
+  ) {
+    return null;
+  }
+  const minutes = Number(timeframe);
+  return Number.isInteger(minutes) && minutes >= 1 && minutes <= 480
+    ? minutes
+    : null;
+}
+
+const TIMEFRAME_LABELS: Readonly<Record<string, string>> = {
+  "1": "1 minute",
+  "2": "2 minutes",
+  "3": "3 minutes",
+  "5": "5 minutes",
+  "10": "10 minutes",
+  "15": "15 minutes",
+  "20": "20 minutes",
+  "30": "30 minutes",
+  "45": "45 minutes",
+  "60": "1 hour",
+  "75": "75 minutes",
+  "120": "2 hours",
+  "180": "3 hours",
+  "240": "4 hours",
+  D: "1 day",
+  W: "1 week",
+  M: "1 month",
+  "3M": "3 months",
+  "6M": "6 months",
+  "12M": "12 months",
+};
+
+export function timeframeLabel(timeframe: ChartTimeframe): string {
+  const known = TIMEFRAME_LABELS[timeframe];
+  if (known) return known;
+  const minutes = timeframeMinutes(timeframe);
+  if (minutes === null) return timeframe;
+  return minutes % 60 === 0
+    ? `${minutes / 60} hour${minutes === 60 ? "" : "s"}`
+    : `${minutes} minutes`;
+}
+
+const TIMEFRAME_SHORTS: Readonly<Record<string, string>> = {
+  "1": "1m",
+  "2": "2m",
+  "3": "3m",
+  "5": "5m",
+  "10": "10m",
+  "15": "15m",
+  "20": "20m",
+  "30": "30m",
+  "45": "45m",
+  "60": "1h",
+  "75": "75m",
+  "120": "2h",
+  "180": "3h",
+  "240": "4h",
+  D: "D",
+  W: "W",
+  M: "M",
+  "3M": "3M",
+  "6M": "6M",
+  "12M": "12M",
+};
+
+export function timeframeShort(timeframe: ChartTimeframe): string {
+  const known = TIMEFRAME_SHORTS[timeframe];
+  if (known) return known;
+  const minutes = timeframeMinutes(timeframe);
+  if (minutes === null) return timeframe;
+  return minutes % 60 === 0 ? `${minutes / 60}h` : `${minutes}m`;
 }
 
 export function istDateOf(date: Date): string {
