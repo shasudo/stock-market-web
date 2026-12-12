@@ -276,6 +276,7 @@ function InvestorsTable({
         <table className="w-full border-collapse text-left text-xs md:text-sm">
           <thead className="sticky top-0 z-10 border-b border-border bg-muted/70">
             <tr>
+              <th className={`${TH} text-right`}>S.No</th>
               <SortableTh className={TH} label={`${SUPER_INVESTOR_CATEGORY_LABELS[category]} Investor`} sortKey="name" sort={sort} onSort={onSort} />
               <SortableTh className={TH} label="Holdings" sortKey="holdings" sort={sort} onSort={onSort} align="right" />
               <SortableTh className={TH} label="Holding Value (Live)" sortKey="value" sort={sort} onSort={onSort} align="right" />
@@ -287,24 +288,27 @@ function InvestorsTable({
           </thead>
           <tbody className="divide-y divide-border">
             {loading && !data ? (
-              <StatusRow colSpan={7}>Loading investors…</StatusRow>
+              <StatusRow colSpan={8}>Loading investors…</StatusRow>
             ) : !data ? (
-              <StatusRow colSpan={7} tone="error">
+              <StatusRow colSpan={8} tone="error">
                 {getSuperInvestorErrorMessage(error)}
               </StatusRow>
             ) : data.investors.length === 0 ? (
-              <StatusRow colSpan={7}>
+              <StatusRow colSpan={8}>
                 {deferredSearch
                   ? "No investors found matching your search."
                   : "No filings parsed yet — the super-investor sync is still indexing NSE shareholding filings."}
               </StatusRow>
             ) : (
-              data.investors.map((investor) => (
+              data.investors.map((investor, index) => (
                 <tr
                   key={investor.id}
                   onClick={() => onOpen(investor.id)}
                   className={`${ROW} cursor-pointer`}
                 >
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                    {index + 1}
+                  </td>
                   <td className="whitespace-nowrap px-3.5 py-2.5">
                     <div className="flex items-center gap-3">
                       <InvestorAvatar id={investor.id} name={investor.name} />
@@ -419,6 +423,7 @@ function KeyChangesTable({
         <table className="w-full border-collapse text-left text-xs md:text-sm">
           <thead className="sticky top-0 z-10 border-b border-border bg-muted/70">
             <tr>
+              <th className={`${TH} text-right`}>S.No</th>
               <SortableTh className={TH} label="Filed" sortKey="filed" sort={sort} onSort={onSort} />
               <SortableTh className={TH} label="Investor" sortKey="investor" sort={sort} onSort={onSort} />
               <SortableTh className={TH} label="Stock" sortKey="stock" sort={sort} onSort={onSort} />
@@ -430,22 +435,25 @@ function KeyChangesTable({
           </thead>
           <tbody className="divide-y divide-border">
             {loading && !data ? (
-              <StatusRow colSpan={7}>Loading changes…</StatusRow>
+              <StatusRow colSpan={8}>Loading changes…</StatusRow>
             ) : !data ? (
-              <StatusRow colSpan={7} tone="error">
+              <StatusRow colSpan={8} tone="error">
                 {getSuperInvestorErrorMessage(error)}
               </StatusRow>
             ) : data.changes.length === 0 ? (
-              <StatusRow colSpan={7}>
+              <StatusRow colSpan={8}>
                 No quarter-on-quarter changes yet — the previous quarter&apos;s
                 filings may still be loading.
               </StatusRow>
             ) : (
-              data.changes.map((change) => (
+              data.changes.map((change, index) => (
                 <tr
                   key={`${change.investorId}-${change.symbol}`}
                   className={ROW}
                 >
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                    {index + 1}
+                  </td>
                   <td className="whitespace-nowrap px-3.5 py-2.5 text-xs text-muted-foreground num-font">
                     {formatDate(change.filedAt)}
                     <div className="text-[10px]">
@@ -542,6 +550,7 @@ function RecentDealsTable({
         <table className="w-full border-collapse text-left text-xs md:text-sm">
           <thead className="sticky top-0 z-10 border-b border-border bg-muted/70">
             <tr>
+              <th className={`${TH} text-right`}>S.No</th>
               <SortableTh className={TH} label="Date" sortKey="date" sort={sort} onSort={onSort} />
               <SortableTh className={TH} label="Investor" sortKey="investor" sort={sort} onSort={onSort} />
               <SortableTh className={TH} label="Stock" sortKey="stock" sort={sort} onSort={onSort} />
@@ -553,22 +562,25 @@ function RecentDealsTable({
           </thead>
           <tbody className="divide-y divide-border">
             {loading && !data ? (
-              <StatusRow colSpan={7}>Loading deals…</StatusRow>
+              <StatusRow colSpan={8}>Loading deals…</StatusRow>
             ) : !data ? (
-              <StatusRow colSpan={7} tone="error">
+              <StatusRow colSpan={8} tone="error">
                 {getSuperInvestorErrorMessage(error)}
               </StatusRow>
             ) : data.deals.length === 0 ? (
-              <StatusRow colSpan={7}>
+              <StatusRow colSpan={8}>
                 No bulk or block deals by tracked investors in the collected
                 history yet.
               </StatusRow>
             ) : (
-              deals.map((deal) => (
+              deals.map((deal, index) => (
                 <tr
                   key={`${deal.dealType}-${deal.dealDate}-${deal.symbol}-${deal.clientName}-${deal.transactionType}-${deal.quantity}`}
                   className={ROW}
                 >
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                    {index + 1}
+                  </td>
                   <td className="whitespace-nowrap px-3.5 py-2.5 text-xs text-muted-foreground num-font">
                     {formatDate(deal.dealDate)}
                   </td>
@@ -665,6 +677,7 @@ function CommonStocksTable({
         <table className="w-full border-collapse text-left text-xs md:text-sm">
           <thead className="sticky top-0 z-10 border-b border-border bg-muted/70">
             <tr>
+              <th className={`${TH} text-right`}>S.No</th>
               <SortableTh className={TH} label="Stock" sortKey="stock" sort={sort} onSort={onSort} />
               <SortableTh className={TH} label="Price" sortKey="price" sort={sort} onSort={onSort} align="right" />
               <SortableTh className={TH} label="Holders" sortKey="holders" sort={sort} onSort={onSort} align="center" />
@@ -674,18 +687,21 @@ function CommonStocksTable({
           </thead>
           <tbody className="divide-y divide-border">
             {loading && !data ? (
-              <StatusRow colSpan={5}>Loading common stocks…</StatusRow>
+              <StatusRow colSpan={6}>Loading common stocks…</StatusRow>
             ) : !data ? (
-              <StatusRow colSpan={5} tone="error">
+              <StatusRow colSpan={6} tone="error">
                 {getSuperInvestorErrorMessage(error)}
               </StatusRow>
             ) : data.stocks.length === 0 ? (
-              <StatusRow colSpan={5}>
+              <StatusRow colSpan={6}>
                 No stock is held by two or more investors in this category yet.
               </StatusRow>
             ) : (
-              data.stocks.map((stock) => (
+              data.stocks.map((stock, index) => (
                 <tr key={stock.symbol} className={ROW}>
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                    {index + 1}
+                  </td>
                   <td className="whitespace-nowrap px-3.5 py-2.5">
                     <Link
                       href={`/stock/${encodeURIComponent(stock.symbol)}`}

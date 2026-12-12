@@ -1612,6 +1612,18 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
         symbol={displaySymbol}
         timeframe={settings.timeframe}
         onTimeframe={onTimeframe}
+        favoriteTimeframes={settings.display.favoriteTimeframes}
+        onToggleFavorite={(timeframe) =>
+          patchDisplay({
+            favoriteTimeframes: settings.display.favoriteTimeframes.includes(
+              timeframe,
+            )
+              ? settings.display.favoriteTimeframes.filter(
+                  (entry) => entry !== timeframe,
+                )
+              : [...settings.display.favoriteTimeframes, timeframe],
+          })
+        }
         style={settings.style}
         onStyle={(style) => patchSettings({ style })}
         onSearch={openSymbolSearch}

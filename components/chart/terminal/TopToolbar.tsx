@@ -17,6 +17,7 @@ import {
   Search,
   Settings,
   Shrink,
+  Star,
   Trash2,
   Undo2,
   Activity,
@@ -45,6 +46,8 @@ interface TopToolbarProps {
   readonly symbol: string;
   readonly timeframe: ChartTimeframe;
   readonly onTimeframe: (timeframe: ChartTimeframe) => void;
+  readonly favoriteTimeframes: readonly ChartTimeframe[];
+  readonly onToggleFavorite: (timeframe: ChartTimeframe) => void;
   readonly style: ChartStyle;
   readonly onStyle: (style: ChartStyle) => void;
   readonly onSearch: () => void;
@@ -152,6 +155,20 @@ export default function TopToolbar(props: TopToolbarProps) {
       </ToolbarButton>
       <Divider />
 
+      {props.favoriteTimeframes.map((id) => {
+        const option = TIMEFRAME_OPTIONS.find((entry) => entry.id === id);
+        if (!option) return null;
+        return (
+          <ToolbarButton
+            key={id}
+            label={`Timeframe: ${option.label}`}
+            onClick={() => props.onTimeframe(id)}
+            className={`font-bold ${id === props.timeframe ? "text-primary" : ""}`}
+          >
+            {option.short}
+          </ToolbarButton>
+        );
+      })}
       <Menu
         trigger={({ toggle }) => (
           <ToolbarButton
@@ -165,24 +182,60 @@ export default function TopToolbar(props: TopToolbarProps) {
         )}
       >
         {(close) => (
-          <div className="w-44">
+          <div className="w-56">
             {(["Minutes", "Hours", "Days"] as const).map((group) => (
               <div key={group}>
                 <MenuLabel>{group}</MenuLabel>
                 {TIMEFRAME_OPTIONS.filter(
                   (option) => option.group === group,
-                ).map((option) => (
-                  <MenuItem
-                    key={option.id}
-                    active={option.id === props.timeframe}
-                    onClick={() => {
-                      props.onTimeframe(option.id);
-                      close();
-                    }}
-                  >
-                    {option.label}
-                  </MenuItem>
-                ))}
+                ).map((option) => {
+                  const favorite = props.favoriteTimeframes.includes(
+                    option.id,
+                  );
+                  return (
+                    <div key={option.id} className="flex items-center">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          props.onTimeframe(option.id);
+                          close();
+                        }}
+                        className={`flex flex-1 items-center gap-2 px-3 py-1.5 text-left text-[13px] text-foreground hover:bg-muted ${
+                          option.id === props.timeframe
+                            ? "bg-primary/10 font-semibold text-primary"
+                            : ""
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                      <button
+                        type="button"
+                        title={
+                          favorite
+                            ? `Remove ${option.label} from favorites`
+                            : `Pin ${option.label} to the toolbar`
+                        }
+                        aria-label={
+                          favorite
+                            ? `Remove ${option.label} from favorites`
+                            : `Pin ${option.label} to the toolbar`
+                        }
+                        aria-pressed={favorite}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          props.onToggleFavorite(option.id);
+                        }}
+                        className="mr-1 rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <Star
+                          className={`h-3.5 w-3.5 ${favorite ? "fill-amber-400 text-amber-400" : ""}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             ))}
           </div>

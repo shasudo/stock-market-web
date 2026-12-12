@@ -286,6 +286,9 @@ export function SuperInvestorDetail({
                 <table className="w-full border-collapse text-left text-xs md:text-sm">
                   <thead className="sticky top-0 z-10 border-b border-border bg-muted/70">
                     <tr>
+                      <th className="select-none whitespace-nowrap px-3.5 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                        S.No
+                      </th>
                       {COLUMNS.map((column) => (
                         <SortableTh
                           key={column.key}
@@ -305,20 +308,23 @@ export function SuperInvestorDetail({
                     {rows.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={COLUMNS.length}
+                          colSpan={COLUMNS.length + 1}
                           className="px-4 py-12 text-center text-xs text-muted-foreground"
                         >
                           No holdings match this filter.
                         </td>
                       </tr>
                     ) : (
-                      rows.map((row) => (
+                      rows.map((row, index) => (
                         <tr
                           key={`${row.symbol}-${row.category}`}
                           className={`finder-row border-b border-border/80 transition-colors odd:bg-muted/50 even:bg-card hover:bg-primary/10 ${
                             row.change === "exited" ? "opacity-60" : ""
                           }`}
                         >
+                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                            {index + 1}
+                          </td>
                           <td className="whitespace-nowrap px-3.5 py-2.5">
                             <Link
                               href={`/stock/${encodeURIComponent(row.symbol)}`}
@@ -406,7 +412,7 @@ export function SuperInvestorDetail({
                     <tfoot className="border-t-2 border-border bg-muted/80">
                       <tr>
                         <td
-                          colSpan={7}
+                          colSpan={8}
                           className="px-3.5 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground"
                         >
                           Total portfolio ({investor.holdingsCount} companies)
@@ -441,6 +447,9 @@ export function SuperInvestorDetail({
                 <table className="w-full border-collapse text-left text-xs md:text-sm">
                   <thead className="border-b border-border bg-muted/90">
                     <tr>
+                      <th className="whitespace-nowrap px-3.5 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                        S.No
+                      </th>
                       {DEAL_COLUMNS.map((column) => (
                         <SortableTh
                           key={column.key}
@@ -460,18 +469,21 @@ export function SuperInvestorDetail({
                     {deals.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={7}
+                          colSpan={8}
                           className="px-4 py-12 text-center text-xs text-muted-foreground"
                         >
                           No bulk or block deals on record under this name.
                         </td>
                       </tr>
                     ) : (
-                      deals.map((deal) => (
+                      deals.map((deal, index) => (
                         <tr
                           key={`${deal.dealType}-${deal.dealDate}-${deal.symbol}-${deal.clientName}-${deal.transactionType}-${deal.quantity}-${deal.price}`}
                           className="odd:bg-muted/50 even:bg-card"
                         >
+                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                            {index + 1}
+                          </td>
                           <td className="whitespace-nowrap px-3.5 py-2.5 text-xs text-muted-foreground num-font">
                             {formatDate(deal.dealDate)}
                           </td>
