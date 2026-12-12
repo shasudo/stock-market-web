@@ -1238,16 +1238,35 @@ export function getToolDefinition(type: DrawingType): ToolDefinition {
   return TOOL_DEFINITIONS.find((tool) => tool.type === type)!;
 }
 
+/**
+ * TradingView's colour picker rows: monochrome first, then the hue spectrum.
+ * The floating bar, the settings dialogs and the text popups all share it.
+ */
 export const DRAWING_COLORS: readonly string[] = [
-  "#2962FF",
-  "#089981",
+  "#FFFFFF",
+  "#E9E9E9",
+  "#D4D4D4",
+  "#B0B0B0",
+  "#8A8A8A",
+  "#6B6B6B",
+  "#3D3D3D",
+  "#000000",
   "#F23645",
-  "#F57C00",
-  "#7E57C2",
-  "#E91E63",
+  "#FF5C39",
+  "#FF8A00",
+  "#FFB800",
+  "#FFE600",
+  "#A8D800",
+  "#00B337",
+  "#089981",
   "#00BCD4",
-  "#787B86",
-  "#1D1D1F",
+  "#00A2FF",
+  "#2962FF",
+  "#4E6BFF",
+  "#7E57C2",
+  "#9D37EE",
+  "#E91E63",
+  "#FF5CA8",
 ];
 
 export const FIB_LEVELS: readonly { value: number; color: string }[] = [
