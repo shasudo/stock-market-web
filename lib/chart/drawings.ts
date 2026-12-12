@@ -1401,7 +1401,7 @@ export function createDrawing(
       (overrides.color as string | undefined) ??
       template.color ??
       getToolDefinition(type).defaultColor,
-    width: (overrides.width as number | undefined) ?? template.width ?? 2,
+    width: (overrides.width as number | undefined) ?? template.width ?? 1,
     dash: (overrides.dash as DashStyle | undefined) ?? template.dash ?? "solid",
     ...(pick("opacity") !== undefined ? { opacity: pick("opacity") } : {}),
     ...(overrides.text !== undefined ? { text: overrides.text } : {}),
@@ -1581,7 +1581,7 @@ export function sanitizeDrawings(value: unknown): Drawing[] {
       type: candidate.type as DrawingType,
       points,
       color: typeof candidate.color === "string" ? candidate.color : "#2962FF",
-      width: Number.isFinite(candidate.width) ? Number(candidate.width) : 2,
+      width: Number.isFinite(candidate.width) ? Number(candidate.width) : 1,
       dash:
         candidate.dash === "dashed" || candidate.dash === "dotted"
           ? candidate.dash

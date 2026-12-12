@@ -2,13 +2,12 @@
 
 import type { ReactNode } from "react";
 import {
-  AlarmClockPlus,
   GripVertical,
   LayoutGrid,
   Lock,
   LockOpen,
   Brush,
-  Settings2,
+  Hexagon,
   Trash2,
   Type,
 } from "lucide-react";
@@ -18,13 +17,6 @@ import {
   type DashStyle,
   type Drawing,
 } from "@/lib/chart/drawings";
-import {
-  attachedKindFor,
-  bandForDrawing,
-  fibLevelPrice,
-  supportsTrendlineAlert,
-  trendLinePriceAt,
-} from "./alerts";
 import { Menu, ToolbarButton } from "./ui";
 
 export interface DrawingStyleValue {
@@ -51,7 +43,6 @@ interface DrawingPropsBarProps {
   readonly onToggleLock: () => void;
   readonly onOpenSettings: () => void;
   readonly onOpenObjectTree: () => void;
-  readonly onCreateAlert: (price: number, drawing: Drawing | null) => void;
   /** Shared "more" menu content (visual order, visibility, clone, hide). */
   readonly moreMenu: (close: () => void) => ReactNode;
 }
@@ -145,7 +136,6 @@ export default function DrawingPropsBar({
   onToggleLock,
   onOpenSettings,
   onOpenObjectTree,
-  onCreateAlert,
   moreMenu,
 }: DrawingPropsBarProps) {
   const current = drawing ?? null;
@@ -157,36 +147,6 @@ export default function DrawingPropsBar({
   const drawingLocked = current?.locked === true;
   const cannotEdit = frozen;
   const cannotDelete = (frozen || drawingLocked) && !canDeleteLocked;
-
-  // Every drawing that can host an alert — lines, channels, forks and fibs —
-  // offers the bell. The click price is only a hint; the dialog resolves the
-  // exact band or fib level itself.
-  const attachedKind = current
-    ? attachedKindFor(current.type, current.points.length)
-    : null;
-  const canAlert = current !== null && attachedKind !== null;
-  const alertPriceForClick = (): number | null => {
-    if (!current || !attachedKind) return null;
-    const [first, second] = current.points;
-    if (!first) return null;
-    if (current.type === "hline" || current.type === "hray") return first.p;
-    if (attachedKind === "fib") {
-      return fibLevelPrice(current.points, 0.5) ?? second?.p ?? first.p;
-    }
-    if (attachedKind === "channel" || attachedKind === "fork") {
-      const { band } = bandForDrawing(
-        current.type,
-        current.points,
-        first.t,
-        [],
-      );
-      if (band) return (band.lower + band.upper) / 2;
-      // Regression without bar data: fall back to the anchors' midpoint.
-      return (first.p + (second?.p ?? first.p)) / 2;
-    }
-    if (!supportsTrendlineAlert(current.type)) return null;
-    return trendLinePriceAt(current.points, Math.floor(Date.now() / 1000));
-  };
 
   const dashPattern = DASHES.find((entry) => entry.id === dash)?.pattern ?? "";
 
@@ -238,36 +198,38 @@ export default function DrawingPropsBar({
           />
         )}
       </Menu>
-      <Menu
-        trigger={({ toggle }) => (
-          <button
-            type="button"
-            title="Text colour"
-            aria-label="Text colour"
-            onClick={toggle}
-            disabled={cannotEdit && current !== null}
-            className="flex h-8 min-w-8 flex-col items-center justify-center gap-0.5 rounded-md px-2 text-foreground hover:bg-muted disabled:opacity-35"
-          >
-            <Type className="h-4 w-4" />
-            <span
-              aria-hidden
-              className="h-1 w-6 rounded-full"
-              style={{ backgroundColor: textColor }}
+      {current?.text?.trim() ? (
+        <Menu
+          trigger={({ toggle }) => (
+            <button
+              type="button"
+              title="Text colour"
+              aria-label="Text colour"
+              onClick={toggle}
+              disabled={cannotEdit && current !== null}
+              className="flex h-8 min-w-8 flex-col items-center justify-center gap-0.5 rounded-md px-2 text-foreground hover:bg-muted disabled:opacity-35"
+            >
+              <Type className="h-4 w-4" />
+              <span
+                aria-hidden
+                className="h-1 w-6 rounded-full"
+                style={{ backgroundColor: textColor }}
+              />
+            </button>
+          )}
+        >
+          {(close) => (
+            <Swatches
+              value={textColor}
+              label="Text colour"
+              onPick={(next) => {
+                onStyleChange({ textColor: next });
+                close();
+              }}
             />
-          </button>
-        )}
-      >
-        {(close) => (
-          <Swatches
-            value={textColor}
-            label="Text colour"
-            onPick={(next) => {
-              onStyleChange({ textColor: next });
-              close();
-            }}
-          />
-        )}
-      </Menu>
+          )}
+        </Menu>
+      ) : null}
       <Menu
         trigger={({ toggle }) => (
           <button
@@ -370,23 +332,8 @@ export default function DrawingPropsBar({
       {current && (
         <>
           <ToolbarButton label="Drawing settings" onClick={onOpenSettings}>
-            <Settings2 className="h-4 w-4" />
+            <Hexagon className="h-4 w-4" />
           </ToolbarButton>
-          {canAlert && (
-            <ToolbarButton
-              label={
-                current.type === "hline" || current.type === "hray"
-                  ? "Create an alert at this price"
-                  : `Create an alert on this ${getToolDefinition(current.type).label.toLowerCase()}`
-              }
-              onClick={() => {
-                const price = alertPriceForClick();
-                if (price !== null) onCreateAlert(price, current);
-              }}
-            >
-              <AlarmClockPlus className="h-4 w-4" />
-            </ToolbarButton>
-          )}
           <ToolbarButton
             label={drawingLocked ? "Unlock drawing" : "Lock drawing"}
             aria-pressed={drawingLocked}
