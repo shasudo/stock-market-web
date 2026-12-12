@@ -1813,7 +1813,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
             )}
             {settings.display.navButtons !== "hidden" && (
               <div
-                className={`absolute bottom-2 right-14 z-20 flex flex-col gap-1 ${
+                className={`absolute bottom-9 left-3 z-20 flex flex-row gap-2 ${
                   settings.display.navButtons === "hover"
                     ? "opacity-0 transition-opacity group-hover/chart:opacity-100 focus-within:opacity-100"
                     : ""
@@ -1821,39 +1821,39 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
               >
                 <button
                   type="button"
-                  aria-label="Zoom in"
-                  title="Zoom in (+)"
-                  onClick={() => chartRef.current?.zoom("in")}
-                  className="flex h-7 w-7 items-center justify-center rounded border border-border bg-popover/95 text-foreground shadow-sm hover:bg-muted"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
                   aria-label="Zoom out"
                   title="Zoom out (−)"
                   onClick={() => chartRef.current?.zoom("out")}
-                  className="flex h-7 w-7 items-center justify-center rounded border border-border bg-popover/95 text-foreground shadow-sm hover:bg-muted"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-md hover:bg-muted"
                 >
-                  <Minus className="h-4 w-4" />
+                  <Minus className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  title="Zoom in (+)"
+                  onClick={() => chartRef.current?.zoom("in")}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-md hover:bg-muted"
+                >
+                  <Plus className="h-5 w-5" />
                 </button>
                 <button
                   type="button"
                   aria-label="Pan left"
                   title="Scroll left (←)"
                   onClick={() => chartRef.current?.pan("left")}
-                  className="flex h-7 w-7 items-center justify-center rounded border border-border bg-popover/95 text-foreground shadow-sm hover:bg-muted"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-md hover:bg-muted"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-5 w-5" />
                 </button>
                 <button
                   type="button"
                   aria-label="Pan right"
                   title="Scroll right (→)"
                   onClick={() => chartRef.current?.pan("right")}
-                  className="flex h-7 w-7 items-center justify-center rounded border border-border bg-popover/95 text-foreground shadow-sm hover:bg-muted"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-md hover:bg-muted"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-5 w-5" />
                 </button>
                 <button
                   type="button"
@@ -1864,9 +1864,9 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
                     chartRef.current?.scrollToLatest();
                     chartRef.current?.resetView();
                   }}
-                  className="flex h-7 w-7 items-center justify-center rounded border border-border bg-popover/95 text-foreground shadow-sm hover:bg-muted"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-md hover:bg-muted"
                 >
-                  <RotateCcw className="h-4 w-4" />
+                  <RotateCcw className="h-5 w-5" />
                 </button>
               </div>
             )}
