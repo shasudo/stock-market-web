@@ -1279,30 +1279,8 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
         );
       }
     }
-    if (
-      settings.showPrevClose &&
-      quote &&
-      quote.prevClose > 0 &&
-      replay.mode === "off"
-    ) {
-      lines.push({
-        id: "prev-close",
-        price: quote.prevClose,
-        color: "#787B86",
-        title: "Prev close",
-      });
-    }
     return lines;
-  }, [
-    symbolAlerts,
-    localSymbolAlerts,
-    settings.showPrevClose,
-    settings.display,
-    settings.timeframe,
-    candles,
-    quote,
-    replay.mode,
-  ]);
+  }, [symbolAlerts, localSymbolAlerts, settings.display, settings.timeframe, candles]);
 
   // ── ranges and navigation ──────────────────────────────────────────────
   const applyRange = useCallback(
@@ -1663,7 +1641,6 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
         onDeleteLayout={deleteLayout}
         showGrid={settings.showGrid}
         showVolume={settings.showVolume}
-        showPrevClose={settings.showPrevClose}
         scaleMode={settings.scaleMode}
         onToggle={(key) => patchSettings({ [key]: !settings[key] })}
         onScaleMode={(mode: ScaleMode) => patchSettings({ scaleMode: mode })}

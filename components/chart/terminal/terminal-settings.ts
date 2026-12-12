@@ -87,7 +87,6 @@ export interface TerminalSettings {
   readonly scaleMode: ScaleMode;
   readonly showVolume: boolean;
   readonly showGrid: boolean;
-  readonly showPrevClose: boolean;
   readonly panelOpen: boolean;
   readonly sidePanel: SidePanelTab;
   /** Docked side-panel width in pixels; resizable by dragging its edge. */
@@ -111,7 +110,6 @@ export const DEFAULT_SETTINGS: TerminalSettings = {
   scaleMode: "auto",
   showVolume: true,
   showGrid: true,
-  showPrevClose: true,
   panelOpen: true,
   sidePanel: "watchlist",
   panelWidth: PANEL_WIDTH_DEFAULT,
@@ -154,7 +152,6 @@ export function sanitizeSettings(value: unknown): TerminalSettings {
         : "auto",
     showVolume: flag("showVolume"),
     showGrid: flag("showGrid"),
-    showPrevClose: flag("showPrevClose"),
     panelOpen: flag("panelOpen"),
     sidePanel: isSidePanelTab(input.sidePanel)
       ? input.sidePanel
