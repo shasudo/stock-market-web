@@ -286,7 +286,7 @@ export function SuperInvestorDetail({
                 <table className="w-full border-collapse text-left text-xs md:text-sm">
                   <thead className="sticky top-0 z-10 border-b border-border bg-muted/70">
                     <tr>
-                      <th className="select-none whitespace-nowrap px-3.5 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      <th className="select-none whitespace-nowrap px-2.5 py-2 text-right text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                         S.No
                       </th>
                       {COLUMNS.map((column) => (
@@ -299,7 +299,7 @@ export function SuperInvestorDetail({
                             setSort((current) => nextSort(current, key, column.align === "left" && key !== "change"))
                           }
                           align={column.align}
-                          className="select-none whitespace-nowrap px-3.5 py-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                          className={`select-none whitespace-nowrap px-2.5 py-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground${column.key === "sector" ? " hidden lg:table-cell" : ""}`}
                         />
                       ))}
                     </tr>
@@ -322,10 +322,10 @@ export function SuperInvestorDetail({
                             row.change === "exited" ? "opacity-60" : ""
                           }`}
                         >
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono text-muted-foreground num-font">
                             {index + 1}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5">
+                          <td className="whitespace-nowrap px-2.5 py-1.5">
                             <Link
                               href={`/stock/${encodeURIComponent(row.symbol)}`}
                               className="font-bold text-foreground hover:text-primary hover:underline"
@@ -339,10 +339,10 @@ export function SuperInvestorDetail({
                                 : ""}
                             </div>
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-xs text-muted-foreground">
+                          <td className="hidden whitespace-nowrap px-2.5 py-1.5 text-xs text-muted-foreground lg:table-cell">
                             {row.sector}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono num-font text-foreground">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono num-font text-foreground">
                             {row.change === "exited" ? (
                               <span className="text-muted-foreground">
                                 was {formatShares(row.previousShares)}
@@ -351,12 +351,12 @@ export function SuperInvestorDetail({
                               formatShares(row.shares)
                             )}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold num-font text-foreground">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold num-font text-foreground">
                             {row.change === "exited"
                               ? "—"
                               : formatPercent(row.percent)}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-center">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-center">
                             {row.change ? (
                               <span
                                 title={
@@ -388,19 +388,19 @@ export function SuperInvestorDetail({
                               </span>
                             )}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono num-font text-foreground">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono num-font text-foreground">
                             {formatPrice(row.lastPrice)}
                           </td>
                           <td
-                            className={`whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold num-font ${toneClass(row.dayChangePct)}`}
+                            className={`whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold num-font ${toneClass(row.dayChangePct)}`}
                           >
                             {formatSignedPercent(row.dayChangePct)}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold num-font text-foreground">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold num-font text-foreground">
                             {formatCrores(row.value)}
                           </td>
                           <td
-                            className={`whitespace-nowrap px-3.5 py-2.5 text-right font-mono num-font ${toneClass(row.dayChangeValue)}`}
+                            className={`whitespace-nowrap px-2.5 py-1.5 text-right font-mono num-font ${toneClass(row.dayChangeValue)}`}
                           >
                             {formatSignedCrores(row.dayChangeValue)}
                           </td>
@@ -413,15 +413,15 @@ export function SuperInvestorDetail({
                       <tr>
                         <td
                           colSpan={8}
-                          className="px-3.5 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground"
+                          className="px-2.5 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground"
                         >
                           Total portfolio ({investor.holdingsCount} companies)
                         </td>
-                        <td className="whitespace-nowrap px-3.5 py-3 text-right font-mono font-extrabold num-font text-foreground">
+                        <td className="whitespace-nowrap px-2.5 py-2 text-right font-mono font-extrabold num-font text-foreground">
                           {formatCrores(investor.totalValue)}
                         </td>
                         <td
-                          className={`whitespace-nowrap px-3.5 py-3 text-right font-mono font-bold num-font ${toneClass(investor.dayChange)}`}
+                          className={`whitespace-nowrap px-2.5 py-2 text-right font-mono font-bold num-font ${toneClass(investor.dayChange)}`}
                         >
                           {formatSignedCrores(investor.dayChange)}
                         </td>
@@ -447,7 +447,7 @@ export function SuperInvestorDetail({
                 <table className="w-full border-collapse text-left text-xs md:text-sm">
                   <thead className="border-b border-border bg-muted/90">
                     <tr>
-                      <th className="whitespace-nowrap px-3.5 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      <th className="whitespace-nowrap px-2.5 py-2 text-right text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                         S.No
                       </th>
                       {DEAL_COLUMNS.map((column) => (
@@ -460,7 +460,7 @@ export function SuperInvestorDetail({
                             setDealSort((current) => nextSort(current, key, key === "stock" || key === "deal"))
                           }
                           align={column.align}
-                          className="whitespace-nowrap px-3.5 py-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                          className="whitespace-nowrap px-2.5 py-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
                         />
                       ))}
                     </tr>
@@ -481,13 +481,13 @@ export function SuperInvestorDetail({
                           key={`${deal.dealType}-${deal.dealDate}-${deal.symbol}-${deal.clientName}-${deal.transactionType}-${deal.quantity}-${deal.price}`}
                           className="odd:bg-muted/50 even:bg-card"
                         >
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono text-muted-foreground num-font">
                             {index + 1}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-xs text-muted-foreground num-font">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-xs text-muted-foreground num-font">
                             {formatDate(deal.dealDate)}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5">
+                          <td className="whitespace-nowrap px-2.5 py-1.5">
                             <Link
                               href={`/stock/${encodeURIComponent(deal.symbol)}`}
                               className="font-semibold text-foreground hover:text-primary hover:underline"
@@ -501,7 +501,7 @@ export function SuperInvestorDetail({
                               </div>
                             )}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5">
+                          <td className="whitespace-nowrap px-2.5 py-1.5">
                             <span
                               className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-bold ${
                                 deal.transactionType === "BUY"
@@ -513,16 +513,16 @@ export function SuperInvestorDetail({
                               {deal.transactionType}
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono num-font">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono num-font">
                             {formatShares(deal.quantity)}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono num-font">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono num-font">
                             {formatPrice(deal.price)}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold num-font">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold num-font">
                             {formatCrores(deal.quantity * deal.price)}
                           </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono num-font">
+                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono num-font">
                             {formatPrice(deal.lastPrice)}
                             <div
                               className={`text-[10px] font-bold ${toneClass(deal.dayChangePct)}`}

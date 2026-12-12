@@ -251,7 +251,7 @@ export function StakeHistoryPanel({
                   sortKey="company"
                   sort={sort}
                   onSort={onSort}
-                  className="sticky left-12 z-30 min-w-[180px] border-b border-border bg-muted px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                  className="sticky left-12 z-30 min-w-[180px] border-b border-border bg-muted px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
                 />
                 {quarters.map((quarter) => {
                   const label = quarterLabel(quarter.asOfDate);
