@@ -14,6 +14,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import UnofficialSourceBadge from "@/components/common/UnofficialSourceBadge";
+import FollowButton from "@/components/super-investors/FollowButton";
 import { LiveStatus } from "@/components/super-investors/LiveStatus";
 import { SortableTh } from "@/components/super-investors/SortableTh";
 import { SuperInvestorDetail } from "@/components/super-investors/SuperInvestorDetail";
@@ -45,6 +46,7 @@ import {
   SUPER_INVESTOR_CATEGORIES,
   SUPER_INVESTOR_CATEGORY_DESCRIPTIONS,
   SUPER_INVESTOR_CATEGORY_LABELS,
+  investorKeyFromSlug,
   type SuperInvestorCategory,
 } from "@/lib/super-investors/classify";
 import {
@@ -358,7 +360,14 @@ function InvestorsTable({
                     )}
                   </td>
                   <td className="px-2 py-2.5 text-muted-foreground">
-                    <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    <div className="flex items-center gap-0.5">
+                      <FollowButton
+                        investorKey={investorKeyFromSlug(investor.id)}
+                        investorName={investor.name}
+                        category={investor.category}
+                      />
+                      <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    </div>
                   </td>
                 </tr>
               ))

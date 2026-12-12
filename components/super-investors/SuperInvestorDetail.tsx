@@ -10,7 +10,11 @@ import {
   SUPER_INVESTORS_POLL_MS,
   type InvestorHoldingView,
 } from "@/lib/super-investors/client";
-import { SUPER_INVESTOR_CATEGORY_LABELS } from "@/lib/super-investors/classify";
+import FollowButton from "@/components/super-investors/FollowButton";
+import {
+  SUPER_INVESTOR_CATEGORY_LABELS,
+  investorKeyFromSlug,
+} from "@/lib/super-investors/classify";
 import {
   changeRank,
   dealSortValue,
@@ -184,8 +188,13 @@ export function SuperInvestorDetail({
                   {initials(investor.name)}
                 </div>
                 <div>
-                  <h2 className="text-lg font-extrabold tracking-tight text-foreground md:text-xl">
+                  <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-foreground md:text-xl">
                     {investor.name}
+                    <FollowButton
+                      investorKey={investorKeyFromSlug(investor.id)}
+                      investorName={investor.name}
+                      category={investor.categories[0] ?? "retail"}
+                    />
                   </h2>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     {investor.categories.map((category) => (
