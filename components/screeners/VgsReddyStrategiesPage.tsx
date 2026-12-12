@@ -129,7 +129,7 @@ type TrendDirection = "up" | "down";
  * sector, volume, ...) — those come from the real /api/market/live feed and
  * are joined in at render time, so they're never stale or fabricated.
  */
-interface CuratedEntry {
+export interface CuratedEntry {
   id: string;
   exchange: "NSE" | "BSE";
   tradingSymbol: string;
@@ -140,6 +140,8 @@ interface CuratedEntry {
   entry: number;
   stopLoss: number;
   trend?: "Bullish" | "Bearish" | "Neutral";
+  strategyName?: string;
+  starRating?: number;
   candlestickPattern: string;
   candlestickPattern2?: string;
   day1Open?: number;
@@ -844,7 +846,7 @@ function BooleanBadge({ value }: { value: boolean }) {
 
 const WATCHLIST_COLUMN_DEFS: Record<
   string,
-  { label: string; align?: "left" | "right" | "center" }
+  { label: string; align?: "left" | "right" | "center"; labelClass?: string }
 > = {
   sNo: { label: "S No", align: "center" },
   date: { label: "Date" },
@@ -853,7 +855,15 @@ const WATCHLIST_COLUMN_DEFS: Record<
   sourceFrom: { label: "Source From" },
   exchange: { label: "Exchange" },
   segments: { label: "Segments" },
-  companyName: { label: "Company Name" },
+  companyName: { label: "Name of the Company" },
+  strategyName: { label: "Name of the Strategy" },
+  upside: { label: "Upside", align: "right", labelClass: "text-success" },
+  downside: { label: "Down Side", align: "right", labelClass: "text-error" },
+  buy: { label: "Buy", align: "right", labelClass: "text-success" },
+  sell: { label: "Sell", align: "right", labelClass: "text-error" },
+  entryToTargetPct: { label: "Entry to Target Rs. (in %)", align: "right" },
+  starRating: { label: "Star Rating", align: "center" },
+  actions: { label: "Actions", align: "center" },
   instrumentName: { label: "Instrument Name" },
   tradingSymbol: { label: "Trading Symbol" },
   sector: { label: "Sector" },
@@ -888,7 +898,51 @@ const WATCHLIST_COLUMN_DEFS: Record<
   latestNews: { label: "Latest News" },
 };
 
-const WATCHLIST_DEFAULT_COLUMN_ORDER = Object.keys(WATCHLIST_COLUMN_DEFS);
+/**
+ * The default table, exactly the column set from the strategies spec:
+ * S No, Date, Time, Days, Exchange, Name of the Company, CMP, Name of the
+ * Strategy, Trend, Upside / Down Side (Target group), Buy / Sell (Entry Type
+ * group), Entry to Target %, Star Rating, Actions. Every other known column
+ * stays available in the column picker, ordered after these.
+ */
+export const WATCHLIST_DEFAULT_COLUMN_ORDER = [
+  "sNo",
+  "date",
+  "time",
+  "days",
+  "exchange",
+  "companyName",
+  "cmp",
+  "strategyName",
+  "trend",
+  "upside",
+  "downside",
+  "buy",
+  "sell",
+  "entryToTargetPct",
+  "starRating",
+  "actions",
+];
+
+/** Every known column key: the default set first, then the rest for the picker. */
+const WATCHLIST_ALL_COLUMN_KEYS = [
+  ...WATCHLIST_DEFAULT_COLUMN_ORDER,
+  ...Object.keys(WATCHLIST_COLUMN_DEFS).filter(
+    (key) => !WATCHLIST_DEFAULT_COLUMN_ORDER.includes(key),
+  ),
+];
+
+/** Columns that only exist on the new default table: their absence marks a legacy layout. */
+const NEW_DEFAULT_TABLE_KEYS = [
+  "strategyName",
+  "upside",
+  "downside",
+  "buy",
+  "sell",
+  "entryToTargetPct",
+  "starRating",
+  "actions",
+];
 
 export type TableSortDirection = "asc" | "desc";
 
@@ -897,9 +951,24 @@ export interface TableSort {
   readonly direction: TableSortDirection;
 }
 
-// S No is the row counter and Move to is a control — neither is data to
-// order by. Every other column sorts.
-const UNSORTABLE_COLUMNS = new Set(["sNo", "moveTo"]);
+// S No is the row counter and Move to / Actions are controls — none is data
+// to order by. Every other column sorts.
+const UNSORTABLE_COLUMNS = new Set(["sNo", "moveTo", "actions"]);
+
+/**
+ * Header groups from the strategies spec: "Target" spans Upside / Down Side,
+ * "Entry Type" spans Buy / Sell. A group renders only while its columns sit
+ * next to each other in the visible order — drag them apart and the group
+ * label drops away instead of pointing at the wrong columns.
+ */
+export const WATCHLIST_HEADER_GROUPS: {
+  label: string;
+  labelClass?: string;
+  keys: string[];
+}[] = [
+  { label: "Target", labelClass: "text-success", keys: ["upside", "downside"] },
+  { label: "Entry Type", keys: ["buy", "sell"] },
+];
 
 /**
  * Columns the Screening Table can sort on the server, so the order runs over
@@ -1185,10 +1254,15 @@ export function nextSortState(
 }
 
 function isValidWatchlistColumnOrder(value: unknown): value is string[] {
-  if (!Array.isArray(value)) return false;
-  if (value.length !== WATCHLIST_DEFAULT_COLUMN_ORDER.length) return false;
-  const valueSet = new Set(value);
-  return WATCHLIST_DEFAULT_COLUMN_ORDER.every((key) => valueSet.has(key));
+  if (!Array.isArray(value) || value.length === 0) return false;
+  const seen = new Set<string>();
+  for (const key of value) {
+    if (typeof key !== "string") return false;
+    if (!(key in WATCHLIST_COLUMN_DEFS)) return false;
+    if (seen.has(key)) return false;
+    seen.add(key);
+  }
+  return true;
 }
 
 function isValidVisibleColumnsList(value: unknown): value is string[] {
@@ -1214,7 +1288,7 @@ function defaultColumnSettings(): VgsReddyColumnSettings {
   const columnOrderByTab = {} as Record<SourceTab, string[]>;
   const visibleColumnsByTab = {} as Record<SourceTab, string[]>;
   for (const tab of sourceTabs) {
-    columnOrderByTab[tab.id] = [...WATCHLIST_DEFAULT_COLUMN_ORDER];
+    columnOrderByTab[tab.id] = [...WATCHLIST_ALL_COLUMN_KEYS];
     visibleColumnsByTab[tab.id] = [...WATCHLIST_DEFAULT_COLUMN_ORDER];
   }
   return { columnOrderByTab, visibleColumnsByTab };
@@ -1229,12 +1303,28 @@ function normalizeColumnSettings(raw: unknown): VgsReddyColumnSettings {
     Record<keyof VgsReddyColumnSettings, unknown>
   >;
 
+  // Layouts saved before the new default table existed carry none of its
+  // columns: migrate those tabs to the new default once, so the shipped
+  // table is what every user sees. Layouts that already reference the new
+  // columns keep the user's own order and visibility untouched.
+  const migratedTabs = new Set<SourceTab>();
   const rawOrderByTab = value.columnOrderByTab;
   if (rawOrderByTab && typeof rawOrderByTab === "object") {
     for (const tab of sourceTabs) {
       const savedForTab = (rawOrderByTab as Record<string, unknown>)[tab.id];
       if (isValidWatchlistColumnOrder(savedForTab)) {
-        result.columnOrderByTab[tab.id] = savedForTab;
+        const missing = WATCHLIST_ALL_COLUMN_KEYS.filter(
+          (key) => !savedForTab.includes(key),
+        );
+        result.columnOrderByTab[tab.id] = [...savedForTab, ...missing];
+        if (NEW_DEFAULT_TABLE_KEYS.every((key) => !savedForTab.includes(key))) {
+          migratedTabs.add(tab.id);
+          result.visibleColumnsByTab[tab.id] = [
+            ...WATCHLIST_DEFAULT_COLUMN_ORDER,
+          ];
+        }
+      } else {
+        migratedTabs.add(tab.id);
       }
     }
   }
@@ -1242,6 +1332,7 @@ function normalizeColumnSettings(raw: unknown): VgsReddyColumnSettings {
   const rawVisibleByTab = value.visibleColumnsByTab;
   if (rawVisibleByTab && typeof rawVisibleByTab === "object") {
     for (const tab of sourceTabs) {
+      if (migratedTabs.has(tab.id)) continue;
       const savedForTab = (rawVisibleByTab as Record<string, unknown>)[
         tab.id
       ];
@@ -1275,7 +1366,14 @@ function isValidCuratedEntry(value: unknown): value is CuratedEntry {
     typeof entry.entrySignal === "boolean" &&
     typeof entry.entry === "number" &&
     typeof entry.stopLoss === "number" &&
-    typeof entry.candlestickPattern === "string"
+    typeof entry.candlestickPattern === "string" &&
+    (entry.strategyName === undefined ||
+      (typeof entry.strategyName === "string" &&
+        entry.strategyName.length <= 60)) &&
+    (entry.starRating === undefined ||
+      (Number.isInteger(entry.starRating) &&
+        (entry.starRating as number) >= 1 &&
+        (entry.starRating as number) <= 5))
   );
 }
 
@@ -1355,6 +1453,43 @@ function RowActionsMenu({ row }: { row: JoinedRow }) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function entryToTargetPercent(meta: CuratedEntry | null): number | null {
+  if (!meta || meta.target == null || meta.entry <= 0) return null;
+  return ((meta.target - meta.entry) / meta.entry) * 100;
+}
+
+/** Board picker: "Move to…" on a curated row, "Add to…" on a raw screening row. */
+function moveToSelect(
+  row: JoinedRow,
+  handlers: {
+    onMove: (row: JoinedRow, category: CuratedTab) => void;
+  },
+): ReactNode {
+  const meta = row.curated;
+  return (
+    <select
+      defaultValue=""
+      onChange={(e) => {
+        const value = e.target.value;
+        if (value) {
+          handlers.onMove(row, value as CuratedTab);
+          e.target.value = "";
+        }
+      }}
+      className="rounded-md border border-border bg-card px-1.5 py-1 text-[11px] font-semibold text-foreground focus:outline-none focus:border-primary"
+    >
+      <option value="">{meta ? "Move to…" : "Add to…"}</option>
+      {curatedTabs
+        .filter((tab) => tab.id !== row.category)
+        .map((tab) => (
+          <option key={tab.id} value={tab.id}>
+            {tab.label}
+          </option>
+        ))}
+    </select>
   );
 }
 
@@ -1517,29 +1652,93 @@ function renderWatchlistCell(
     case "day3Open":
       return meta?.day3Open != null ? `₹${meta.day3Open.toFixed(2)}` : "-";
     case "moveTo":
+      return moveToSelect(row, handlers);
+    case "strategyName":
+      return meta?.strategyName?.trim() ? meta.strategyName : "-";
+    case "upside":
+      return meta?.target != null ? (
+        <span className="font-mono font-bold text-success num-font">
+          ₹{meta.target.toFixed(2)}
+        </span>
+      ) : (
+        "-"
+      );
+    case "downside":
+      return meta ? (
+        <span className="font-mono font-bold text-error num-font">
+          ₹{meta.stopLoss.toFixed(2)}
+        </span>
+      ) : (
+        "-"
+      );
+    case "buy":
+      return meta ? (
+        <span className="font-mono font-bold text-success num-font">
+          ₹{meta.entry.toFixed(2)}
+        </span>
+      ) : (
+        "-"
+      );
+    case "sell":
+      return meta?.target != null ? (
+        <span className="font-mono font-bold text-error num-font">
+          ₹{meta.target.toFixed(2)}
+        </span>
+      ) : (
+        "-"
+      );
+    case "entryToTargetPct": {
+      const pct = entryToTargetPercent(meta);
+      if (pct == null) return "-";
       return (
-        <select
-          defaultValue=""
-          onChange={(e) => {
-            const value = e.target.value;
-            if (value) {
-              handlers.onMove(row, value as CuratedTab);
-              e.target.value = "";
-            }
-          }}
-          className="rounded-md border border-border bg-card px-1.5 py-1 text-[11px] font-semibold text-foreground focus:outline-none focus:border-primary"
+        <span
+          className={`inline-flex px-2 py-0.5 rounded-full text-xs font-mono font-bold border num-font ${
+            pct >= 0
+              ? "bg-success/10 text-success border-success/30"
+              : "bg-error/10 text-error border-error/30"
+          }`}
         >
-          <option value="">
-            {meta ? "Move to…" : "Add to…"}
-          </option>
-          {curatedTabs
-            .filter((tab) => tab.id !== row.category)
-            .map((tab) => (
-              <option key={tab.id} value={tab.id}>
-                {tab.label}
-              </option>
-            ))}
-        </select>
+          {pct >= 0 ? "+" : ""}
+          {pct.toFixed(2)}%
+        </span>
+      );
+    }
+    case "starRating":
+      return meta?.starRating ? (
+        <span
+          className="whitespace-nowrap text-amber-500"
+          aria-label={`${meta.starRating} out of 5 stars`}
+        >
+          {"★".repeat(meta.starRating)}
+          <span className="text-muted-foreground/40">
+            {"★".repeat(5 - meta.starRating)}
+          </span>
+        </span>
+      ) : (
+        "-"
+      );
+    case "actions":
+      return meta ? (
+        <span className="inline-flex items-center gap-1">
+          <button
+            onClick={() => handlers.onEdit(row)}
+            aria-label={`Edit ${row.tradingSymbol}`}
+            className="p-1 text-muted-foreground hover:text-primary hover:bg-primary/[0.08] rounded-md transition-all"
+            title="Edit"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => handlers.onRemove(meta.id)}
+            aria-label={`Remove ${row.tradingSymbol}`}
+            className="p-1 text-muted-foreground hover:text-error hover:bg-rose-600/10 rounded-md transition-all dark:hover:text-rose-300"
+            title="Remove"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </span>
+      ) : (
+        moveToSelect(row, handlers)
       );
     case "entry":
       return meta ? `₹${meta.entry.toFixed(2)}` : "-";
@@ -1576,8 +1775,8 @@ function renderWatchlistCell(
   }
 }
 
-// "Move to" is a control, not data — every other visible column exports.
-const CSV_EXCLUDED_COLUMNS = new Set(["moveTo"]);
+// "Move to" and "Actions" are controls, not data — every other visible column exports.
+const CSV_EXCLUDED_COLUMNS = new Set(["moveTo", "actions"]);
 
 /**
  * The CSV twin of renderWatchlistCell: same column keys, same source fields,
@@ -1659,6 +1858,22 @@ function watchlistCellCsvValue(
       return meta?.target2 ?? "";
     case "target3":
       return meta?.target3 ?? "";
+    case "strategyName":
+      return meta?.strategyName?.trim() ?? "";
+    case "upside":
+      return meta?.target ?? "";
+    case "downside":
+      return meta?.stopLoss ?? "";
+    case "buy":
+      return meta?.entry ?? "";
+    case "sell":
+      return meta?.target ?? "";
+    case "entryToTargetPct": {
+      const pct = entryToTargetPercent(meta);
+      return pct == null ? "" : Math.round(pct * 100) / 100;
+    }
+    case "starRating":
+      return meta?.starRating ?? "";
     case "note":
       return meta?.note ?? "";
     case "redFlags":
@@ -1782,9 +1997,38 @@ function WatchlistStyleTable({
 }) {
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
 
+  const groupHeaderCells: ReactNode[] = [];
+  let showGroupHeader = false;
+  for (let index = 0; index < columnOrder.length; ) {
+    const group = WATCHLIST_HEADER_GROUPS.find((candidate) =>
+      candidate.keys.every((key, offset) => columnOrder[index + offset] === key),
+    );
+    if (group) {
+      showGroupHeader = true;
+      groupHeaderCells.push(
+        <th
+          key={group.label}
+          colSpan={group.keys.length}
+          className={`px-3 pt-2 pb-0 text-center text-[11px] font-bold uppercase tracking-wider ${group.labelClass ?? "text-muted-foreground"}`}
+        >
+          {group.label}
+        </th>,
+      );
+      index += group.keys.length;
+    } else {
+      groupHeaderCells.push(
+        <th key={columnOrder[index]} aria-hidden="true" className="p-0" />,
+      );
+      index += 1;
+    }
+  }
+
   return (
     <table className="w-full text-left border-collapse text-xs md:text-sm">
       <thead className="sticky top-0 z-10 border-b border-border bg-muted/70">
+        {showGroupHeader && (
+          <tr aria-hidden="true">{groupHeaderCells}</tr>
+        )}
         <tr className="group/head text-[11px] font-semibold uppercase tracking-wider text-muted-foreground select-none">
           {columnOrder.map((columnKey) => {
             const def = WATCHLIST_COLUMN_DEFS[columnKey];
@@ -1839,7 +2083,7 @@ function WatchlistStyleTable({
                   }`}
                 >
                   <GripVertical className="w-3 h-3 opacity-40 shrink-0" />
-                  {def.label}
+                  <span className={def.labelClass}>{def.label}</span>
                   {sortable &&
                     (activeSort ? (
                       activeSort.direction === "asc" ? (
@@ -4146,6 +4390,68 @@ export default function VgsReddyStrategiesPage() {
                   <option value="NSE">NSE</option>
                   <option value="BSE">BSE</option>
                 </select>
+              </div>
+
+              <div>
+                <label className={formLabelClass}>Name of the Strategy</label>
+                <input
+                  type="text"
+                  value={strategyForm.strategyName ?? ""}
+                  onChange={(e) =>
+                    handleStrategyFormChange(
+                      "strategyName",
+                      e.target.value || undefined,
+                    )
+                  }
+                  className={formInputClass}
+                  placeholder="e.g. JC Type 2 Breakout"
+                  maxLength={60}
+                />
+              </div>
+
+              <div>
+                <label className={formLabelClass}>Star Rating</label>
+                <div className="flex items-center gap-1" role="radiogroup" aria-label="Star rating">
+                  {[1, 2, 3, 4, 5].map((value) => {
+                    const active = (strategyForm.starRating ?? 0) >= value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={strategyForm.starRating === value}
+                        aria-label={`${value} star${value === 1 ? "" : "s"}`}
+                        onClick={() =>
+                          handleStrategyFormChange(
+                            "starRating",
+                            strategyForm.starRating === value ? undefined : value,
+                          )
+                        }
+                        className={`p-0.5 transition-colors ${
+                          active
+                            ? "text-amber-500"
+                            : "text-muted-foreground/30 hover:text-amber-400"
+                        }`}
+                      >
+                        <Star
+                          className="w-5 h-5"
+                          fill={active ? "currentColor" : "none"}
+                        />
+                      </button>
+                    );
+                  })}
+                  {strategyForm.starRating ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleStrategyFormChange("starRating", undefined)
+                      }
+                      className="ml-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
+                    >
+                      Clear
+                    </button>
+                  ) : null}
+                </div>
               </div>
 
               <div>

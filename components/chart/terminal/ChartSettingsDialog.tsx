@@ -226,15 +226,6 @@ function StatusSection({
           checked={draft.showDayChange}
           onChange={(showDayChange) => patch({ showDayChange })}
         />
-        <CheckboxField
-          id="sl-buysell"
-          label="Buy/sell buttons"
-          checked={draft.showBuySell}
-          onChange={(showBuySell) => patch({ showBuySell })}
-        />
-        <p className="-mt-1 pl-6 text-[12px] text-muted-foreground">
-          Displays buy and sell buttons directly on the chart
-        </p>
         <FieldRow label="Background" htmlFor="sl-opacity">
           <span id="sl-opacity">
             <OpacityField
@@ -578,15 +569,6 @@ function TradingSection({
     <div>
       <GroupTitle>General</GroupTitle>
       <div className="flex flex-col gap-1 py-1">
-        <CheckboxField
-          id="tr-buysell"
-          label="Buy/sell buttons"
-          checked={draft.showBuySell}
-          onChange={(showBuySell) => patch({ showBuySell })}
-        />
-        <p className="-mt-1 pl-6 text-[12px] text-muted-foreground">
-          Displays buy and sell buttons directly on the chart
-        </p>
         <CheckboxField
           id="tr-positions"
           label="Positions and orders"

@@ -195,6 +195,15 @@ const SECTIONS: Section[] = [
       { href: "/diary", label: "Diary", icon: BookOpen },
     ],
   },
+  {
+    title: "Preview",
+    items: [
+      { href: "/preview/group-companies", label: "Group Companies", icon: Building2 },
+      { href: "/preview/super-investors", label: "Super Investors", icon: Users },
+      { href: "/preview/corporate-actions", label: "Corporate Actions", icon: FileCheck },
+      { href: "/preview/fall-recovery", label: "Fall & Recovery", icon: TrendingDown },
+    ],
+  },
 ];
 
 function isActive(pathname: string, href: string) {

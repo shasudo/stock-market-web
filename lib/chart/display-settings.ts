@@ -36,7 +36,6 @@ export interface ChartDisplaySettings {
   readonly showBarChange: boolean;
   readonly showStatusVolume: boolean;
   readonly showDayChange: boolean;
-  readonly showBuySell: boolean;
   readonly statusOpacity: number;
   // ── Scales and lines ──
   readonly showCurrency: boolean;
@@ -106,7 +105,6 @@ export const DEFAULT_DISPLAY_SETTINGS: ChartDisplaySettings = {
   showBarChange: true,
   showStatusVolume: true,
   showDayChange: true,
-  showBuySell: true,
   statusOpacity: 100,
   showCurrency: false,
   scaleButtons: "always",
@@ -254,7 +252,6 @@ export function sanitizeDisplaySettings(value: unknown): ChartDisplaySettings {
     showBarChange: flag(input.showBarChange, fallback.showBarChange),
     showStatusVolume: flag(input.showStatusVolume, fallback.showStatusVolume),
     showDayChange: flag(input.showDayChange, fallback.showDayChange),
-    showBuySell: flag(input.showBuySell, fallback.showBuySell),
     statusOpacity: numberIn(
       input.statusOpacity,
       fallback.statusOpacity,

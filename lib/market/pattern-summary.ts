@@ -92,6 +92,28 @@ export const CHART_PATTERN_SUMMARY_IDS = CHART_PATTERN_SUMMARY_ITEMS.map(
   (item) => item.id,
 );
 
+/** Header labels of the two summary columns, matching the table base columns. */
+export const PATTERN_SUMMARY_COLUMN_LABELS: readonly string[] = [
+  "Candlestick",
+  "Chart Patterns",
+];
+
+/**
+ * Whether a summary column stays on the table. Routes that hide pattern
+ * columns (Total Market) still gain the single consolidated "Candlestick"
+ * column the moment the user picks one or more candlestick filters — that is
+ * exactly when the column is wanted.
+ */
+export function shouldShowPatternSummaryColumn(
+  columnLabel: string,
+  hidePatternColumns: boolean,
+  candlestickFilterCount: number,
+): boolean {
+  if (!hidePatternColumns) return true;
+  if (!PATTERN_SUMMARY_COLUMN_LABELS.includes(columnLabel)) return true;
+  return columnLabel === "Candlestick" && candlestickFilterCount > 0;
+}
+
 const labelById = new Map<string, string>(
   [...CANDLESTICK_SUMMARY_ITEMS, ...CHART_PATTERN_SUMMARY_ITEMS].map((item) => [
     item.id,
