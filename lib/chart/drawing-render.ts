@@ -171,6 +171,115 @@ function regressionPixels(
 
 const EMOJI_BOX = 34;
 
+function shortDate(epochSec: number): string {
+  const date = new Date(epochSec * 1000);
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = date.toLocaleString("en-US", { month: "short" });
+  return `${day} ${month} ${String(date.getFullYear()).slice(2)}`;
+}
+
+/**
+ * TradingView line extras: middle dot, endpoint price tags on the scale,
+ * the text label and the optional STATS readout.
+ */
+function paintLineExtras(
+  ctx: CanvasRenderingContext2D,
+  drawing: Drawing,
+  geometry: Geometry,
+  first: XY,
+  second: XY,
+  width: number,
+  height: number,
+  selected: boolean,
+  withStats = true,
+): void {
+  const { color } = drawing;
+  const [start, end] = drawing.points;
+  if (!start || !end) return;
+  const mid = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+
+  if (drawing.middlePoint === true) {
+    ctx.setLineDash([]);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(mid.x, mid.y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (drawing.priceLabels === true) {
+    const clampY = (y: number): number =>
+      Math.min(Math.max(y, 14), height - 14);
+    tag(ctx, formatPrice(start.p), width - 4, clampY(first.y), color, "right");
+    tag(ctx, formatPrice(end.p), width - 4, clampY(second.y), color, "right");
+  }
+
+  const label = drawing.text?.trim() ?? "";
+  if (label && drawing.showText !== false) {
+    const size = drawing.fontSize ?? 12;
+    ctx.setLineDash([]);
+    ctx.font = `${drawing.italic === true ? "italic " : ""}${drawing.bold === true ? "700" : "400"} ${size}px Inter, system-ui, sans-serif`;
+    ctx.fillStyle = drawing.textColor ?? color;
+    ctx.textAlign = drawing.textAlign ?? "center";
+    ctx.textBaseline = "middle";
+    const lift =
+      drawing.textVerticalAlign === "bottom"
+        ? 16
+        : drawing.textVerticalAlign === "middle"
+          ? 0
+          : -16;
+    const shift =
+      drawing.textAlign === "left"
+        ? 8
+        : drawing.textAlign === "right"
+          ? -8
+          : 0;
+    ctx.fillText(label, mid.x + shift, mid.y + lift);
+  }
+
+  if (!withStats) return;
+  const lines: string[] = [];
+  const delta = end.p - start.p;
+  if (drawing.showPriceRange === true) {
+    const low = Math.min(start.p, end.p);
+    const high = Math.max(start.p, end.p);
+    lines.push(`Price range ${formatPrice(low)} – ${formatPrice(high)}`);
+  }
+  if (drawing.showPercentChange === true) {
+    lines.push(`Percent change ${percent(start.p, end.p)}`);
+  }
+  if (drawing.showPipsChange === true) {
+    lines.push(`Change in pips ${(Math.abs(delta) * 100).toFixed(1)}`);
+  }
+  if (drawing.showBarsRange === true) {
+    lines.push(`Bars range ${geometry.bars(start.t, end.t)} bars`);
+  }
+  if (drawing.showDateTimeRange === true) {
+    lines.push(`Date/time range ${shortDate(start.t)} – ${shortDate(end.t)}`);
+  }
+  if (drawing.showDistance === true) {
+    lines.push(
+      `Distance ${Math.hypot(second.x - first.x, second.y - first.y).toFixed(0)} px`,
+    );
+  }
+  if (drawing.showAngle === true) {
+    lines.push(`Angle ${angleDegrees(first, second).toFixed(1)}°`);
+  }
+  if (lines.length > 0 && (selected || drawing.alwaysShowStats === true)) {
+    const position = drawing.statsPosition ?? "right";
+    const anchor =
+      position === "left" ? first : position === "center" ? mid : second;
+    const other = anchor === first ? second : first;
+    tag(
+      ctx,
+      lines.join("\n"),
+      anchor.x,
+      anchor.y + (anchor.y >= other.y ? 30 : -30),
+      color,
+      "center",
+    );
+  }
+}
+
 /** Hit geometry for a drawing; also what draws the selection handles. */
 export function getShapes(drawing: Drawing, geometry: Geometry): Shapes | null {
   const pixels = toPixels(drawing, geometry);
@@ -487,19 +596,65 @@ export function renderDrawing(
   const second = pixels[1];
 
   ctx.save();
-  ctx.globalAlpha = options.preview ? 0.8 : 1;
+  const opacity = drawing.opacity ?? 100;
+  ctx.globalAlpha = (options.preview ? 0.8 : 1) * (opacity / 100);
   applyStroke(ctx, color, drawing.width, drawing.dash);
 
   switch (drawing.type) {
     case "trend":
-      if (second) line(ctx, [first.x, first.y, second.x, second.y]);
+      if (second) {
+        line(
+          ctx,
+          clipLine(
+            first,
+            second,
+            drawing.extendLeft === true,
+            drawing.extendRight === true,
+            width,
+            height,
+          ),
+        );
+        paintLineExtras(
+          ctx,
+          drawing,
+          geometry,
+          first,
+          second,
+          width,
+          height,
+          options.selected,
+        );
+      }
       break;
     case "ray":
-      if (second)
+      if (second) {
         line(ctx, clipLine(first, second, false, true, width, height));
+        paintLineExtras(
+          ctx,
+          drawing,
+          geometry,
+          first,
+          second,
+          width,
+          height,
+          options.selected,
+        );
+      }
       break;
     case "extended":
-      if (second) line(ctx, clipLine(first, second, true, true, width, height));
+      if (second) {
+        line(ctx, clipLine(first, second, true, true, width, height));
+        paintLineExtras(
+          ctx,
+          drawing,
+          geometry,
+          first,
+          second,
+          width,
+          height,
+          options.selected,
+        );
+      }
       break;
     case "hline":
     case "hray": {
@@ -678,6 +833,17 @@ export function renderDrawing(
     case "info": {
       if (!second) break;
       line(ctx, [first.x, first.y, second.x, second.y]);
+      paintLineExtras(
+        ctx,
+        drawing,
+        geometry,
+        first,
+        second,
+        width,
+        height,
+        options.selected,
+        false,
+      );
       const start = drawing.points[0]!;
       const end = drawing.points[1]!;
       const delta = end.p - start.p;
@@ -694,7 +860,27 @@ export function renderDrawing(
     }
     case "angle": {
       if (!second) break;
-      line(ctx, [first.x, first.y, second.x, second.y]);
+      line(
+        ctx,
+        clipLine(
+          first,
+          second,
+          drawing.extendLeft === true,
+          drawing.extendRight === true,
+          width,
+          height,
+        ),
+      );
+      paintLineExtras(
+        ctx,
+        drawing,
+        geometry,
+        first,
+        second,
+        width,
+        height,
+        options.selected,
+      );
       applyStroke(ctx, "#787B86", 1, "dashed");
       line(ctx, [first.x, first.y, Math.max(second.x, first.x + 60), first.y]);
       const theta = Math.atan2(second.y - first.y, second.x - first.x);
@@ -839,6 +1025,7 @@ export function renderDrawing(
 
   if (options.selected) {
     const shapes = getShapes(drawing, geometry);
+    ctx.globalAlpha = 1;
     ctx.setLineDash([]);
     for (const handle of shapes?.handles ?? []) {
       ctx.fillStyle = "#FFFFFF";

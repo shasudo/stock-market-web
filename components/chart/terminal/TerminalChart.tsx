@@ -954,13 +954,16 @@ const TerminalChart = forwardRef<TerminalChartHandle, TerminalChartProps>(
           drag.moved = true;
           current.onBeginChange();
         }
+        // Handle drags snap every step; body drags snap too so the whole
+        // drawing glides bar to bar like TradingView.
+        const point = snap(raw);
         const updated =
           drag.mode === "handle"
-            ? movePoint(drag.original, drag.index, snap(raw))
+            ? movePoint(drag.original, drag.index, point)
             : moveDrawing(
                 drag.original,
-                raw.t - drag.start.t,
-                raw.p - drag.start.p,
+                point.t - drag.start.t,
+                point.p - drag.start.p,
               );
         current.onUpdateDrawing(updated, false);
       };
@@ -1022,10 +1025,19 @@ const TerminalChart = forwardRef<TerminalChartHandle, TerminalChartProps>(
         }
         if (current.cursor === "eraser") return;
         const locked = current.lockDrawings || found.drawing.locked === true;
-        // ⌘/Ctrl-drag clones the drawing instead of moving it.
+        // ⌘/Ctrl-drag clones the drawing instead of moving it, nudged one
+        // bar so the copy does not stack exactly on the original.
         let target = found;
         if ((event.metaKey || event.ctrlKey) && !locked) {
-          const clone = cloneDrawing(found.drawing);
+          const epochs = barIndexRef.current.epochs;
+          const step =
+            epochs.length > 1
+              ? Math.max(
+                  epochs[epochs.length - 1]! - epochs[epochs.length - 2]!,
+                  0,
+                )
+              : 0;
+          const clone = cloneDrawing(found.drawing, step, 0);
           const added = current.onAddDrawing(clone);
           target = { drawing: added, hit: { kind: "body" } };
         }
@@ -1033,8 +1045,11 @@ const TerminalChart = forwardRef<TerminalChartHandle, TerminalChartProps>(
         event.stopPropagation();
         event.preventDefault();
         if (locked && target.drawing.id === found.drawing.id) return;
-        const start = primitive.pointAt(x, y);
-        if (!start) return;
+        const grabbed = primitive.pointAt(x, y);
+        if (!grabbed) return;
+        // Snap the grab point for body drags so the first move does not jump.
+        const start =
+          target.hit.kind === "handle" ? grabbed : snap(grabbed);
         drag = {
           original: target.drawing,
           mode: target.hit.kind === "handle" ? "handle" : "body",

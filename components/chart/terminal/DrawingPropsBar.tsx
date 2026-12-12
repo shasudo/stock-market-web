@@ -35,6 +35,7 @@ export interface DrawingStyleValue {
 
 export interface DrawingStylePatch extends Partial<DrawingStyleValue> {
   readonly textColor?: string;
+  readonly opacity?: number;
 }
 
 interface DrawingPropsBarProps {
@@ -65,13 +66,18 @@ function Swatches({
   value,
   onPick,
   label,
+  opacity,
+  onOpacity,
 }: {
   value: string;
   onPick: (color: string) => void;
   label: string;
+  opacity?: number;
+  onOpacity?: (next: number) => void;
 }) {
   return (
-    <div className="grid w-max grid-cols-8 gap-1 p-2">
+    <div className="w-max p-2">
+      <div className="grid grid-cols-8 gap-1">
       {DRAWING_COLORS.map((color) => (
         <button
           key={color}
@@ -107,6 +113,24 @@ function Swatches({
           className="absolute inset-0 cursor-pointer opacity-0"
         />
       </label>
+      </div>
+      {opacity !== undefined && onOpacity && (
+        <div className="flex items-center gap-2 px-1 pt-2">
+          <span className="text-[11px] text-muted-foreground">Opacity</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={opacity}
+            aria-label={`${label} opacity`}
+            onChange={(event) => onOpacity(Number(event.target.value))}
+            className="w-28 accent-[#2962FF]"
+          />
+          <span className="w-9 shrink-0 text-right text-[11px] text-foreground">
+            {opacity}%
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -209,6 +233,8 @@ export default function DrawingPropsBar({
               onStyleChange({ color: next });
               close();
             }}
+            opacity={current ? (current.opacity ?? 100) : undefined}
+            onOpacity={(next) => onStyleChange({ opacity: next })}
           />
         )}
       </Menu>
