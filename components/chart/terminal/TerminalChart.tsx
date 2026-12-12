@@ -70,6 +70,7 @@ import {
   type DrawingType,
 } from "@/lib/chart/drawings";
 import type { ChartCandle, ChartTimeframe } from "@/lib/market/chart-candles";
+import { timeframeMinutes } from "@/lib/market/chart-candles";
 import { getIndicatorDefinition } from "@/lib/technical/indicator-catalog";
 import {
   isVisibleOn,
@@ -186,26 +187,24 @@ export interface TerminalChartProps {
   readonly onRatioCapture: (pricePerBar: number) => void;
 }
 
-const TIMEFRAME_UNIT: Readonly<Record<ChartTimeframe, VisibilityTimeframe>> = {
-  "1": "minutes",
-  "5": "minutes",
-  "15": "minutes",
-  "60": "hours",
-  D: "days",
-  W: "weeks",
-  M: "months",
-};
+/** Visibility unit behind a chart timeframe, presets and custom minutes alike. */
+function timeframeUnit(timeframe: ChartTimeframe): VisibilityTimeframe {
+  const minutes = timeframeMinutes(timeframe);
+  if (minutes !== null) return minutes < 60 ? "minutes" : "hours";
+  if (timeframe === "D") return "days";
+  if (timeframe === "W") return "weeks";
+  return "months";
+}
 
 /** Numeric value behind each chart timeframe for visibility ranges. */
-const TIMEFRAME_VALUE: Readonly<Record<ChartTimeframe, number | null>> = {
-  "1": 1,
-  "5": 5,
-  "15": 15,
-  "60": 1,
-  D: 1,
-  W: 1,
-  M: 1,
-};
+function timeframeValue(timeframe: ChartTimeframe): number | null {
+  const minutes = timeframeMinutes(timeframe);
+  if (minutes !== null) return minutes < 60 ? minutes : minutes / 60;
+  if (timeframe === "D" || timeframe === "W" || timeframe === "M") return 1;
+  if (timeframe === "3M") return 3;
+  if (timeframe === "6M") return 6;
+  return 12;
+}
 
 /**
  * Whether the final loaded bar is still forming (same IST calendar day for
@@ -1503,14 +1502,14 @@ const TerminalChart = forwardRef<TerminalChartHandle, TerminalChartProps>(
     useEffect(() => {
       const chart = chartRef.current;
       if (!chart) return;
-      const unit = TIMEFRAME_UNIT[timeframe];
+      const unit = timeframeUnit(timeframe);
       const entries = indicatorRef.current;
 
       const wanted = new Map<string, IndicatorInstance>();
       for (const instance of instances) {
         if (
           !instance.hidden &&
-          isVisibleOn(instance.visibility, unit, TIMEFRAME_VALUE[timeframe])
+          isVisibleOn(instance.visibility, unit, timeframeValue(timeframe))
         ) {
           wanted.set(instance.instanceId, instance);
         }

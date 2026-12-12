@@ -1,6 +1,9 @@
 import type { PriceFormat } from "lightweight-charts";
 import type { ChartCandle, ChartTimeframe } from "@/lib/market/chart-candles";
-import { isChartTimeframe } from "@/lib/market/chart-candles";
+import {
+  isChartTimeframe,
+  timeframeMinutes,
+} from "@/lib/market/chart-candles";
 
 /**
  * Chart appearance preferences behind the terminal Settings dialog. Every
@@ -183,12 +186,7 @@ export const ALERT_SOUNDS: readonly {
 ];
 
 export function isIntraday(timeframe: ChartTimeframe): boolean {
-  return (
-    timeframe === "1" ||
-    timeframe === "5" ||
-    timeframe === "15" ||
-    timeframe === "60"
-  );
+  return timeframeMinutes(timeframe) !== null;
 }
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -637,19 +635,13 @@ export function formatTick(
   return formatTickDate(date, display);
 }
 
-const INTRADAY_SPAN_SECONDS: Readonly<Record<string, number>> = {
-  "1": 60,
-  "5": 300,
-  "15": 900,
-  "60": 3600,
-};
-
 /** Seconds until the current bar closes; null when there is no live bar. */
 export function countdownSeconds(
   nowMs: number,
   timeframe: ChartTimeframe,
 ): number | null {
-  const span = INTRADAY_SPAN_SECONDS[timeframe];
+  const minutes = timeframeMinutes(timeframe);
+  const span = minutes !== null ? minutes * 60 : undefined;
   if (span) {
     const nowSeconds = Math.floor(nowMs / 1000);
     const rest = span - (nowSeconds % span);
