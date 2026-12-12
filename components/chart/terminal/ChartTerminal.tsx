@@ -16,7 +16,6 @@ import IndicatorLegend from "@/components/chart/IndicatorLegend";
 import IndicatorPicker from "@/components/chart/IndicatorPicker";
 import IndicatorSettingsDialog from "@/components/chart/IndicatorSettingsDialog";
 import { useChartIndicators } from "@/components/chart/useChartIndicators";
-import { chartTimeToEpoch } from "@/lib/chart/bar-index";
 import {
   CHART_ALERTS_EVENT,
   CHART_INDICATORS_EVENT,
@@ -27,15 +26,20 @@ import {
   rangeStartEpoch,
   type RangeId,
 } from "@/lib/chart/analytics";
+import { BarIndex, chartTimeToEpoch } from "@/lib/chart/bar-index";
 import {
   cloneDrawing,
   createDrawingId,
   FIB_LEVELS,
+  getDrawingTemplate,
   getToolDefinition,
   reorderDrawing,
+  saveDrawingTemplate,
   toolForShortcut,
   type DashStyle,
   type Drawing,
+  type DrawingSyncMode,
+  type DrawingTemplate,
   type DrawingType,
   type DrawingVisibilityScope,
   type VisualOrderDirection,
@@ -425,6 +429,8 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
     paused: replay.mode !== "off",
   });
   const fullCandles = live.candles;
+  /** Bar bridge for the Coordinates tab: bars like TradingView, time kept. */
+  const coordIndex = useMemo(() => new BarIndex(fullCandles), [fullCandles]);
   const candles = useMemo(
     () =>
       replay.mode === "ready"
@@ -882,6 +888,82 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
       if (selectedDrawing) scopeDrawingById(selectedDrawing.id, scope);
     },
     [selectedDrawing, scopeDrawingById],
+  );
+
+  const syncDrawingById = useCallback(
+    (id: string, mode: DrawingSyncMode) => {
+      const target = drawings.drawings.find((entry) => entry.id === id);
+      if (!target || !requireUnlocked(target)) return;
+      drawings.replace(
+        mode === "sync"
+          ? { ...target, syncMode: undefined }
+          : { ...target, syncMode: mode },
+      );
+    },
+    [drawings, requireUnlocked],
+  );
+
+  const syncSelected = useCallback(
+    (mode: DrawingSyncMode) => {
+      if (selectedDrawing) syncDrawingById(selectedDrawing.id, mode);
+    },
+    [selectedDrawing, syncDrawingById],
+  );
+
+  const templateOf = useCallback(
+    (drawing: Drawing): DrawingTemplate => ({
+      color: drawing.color,
+      width: drawing.width,
+      dash: drawing.dash,
+      opacity: drawing.opacity,
+      textColor: drawing.textColor,
+      showText: drawing.showText,
+      fontSize: drawing.fontSize,
+      bold: drawing.bold,
+      italic: drawing.italic,
+      textAlign: drawing.textAlign,
+      textVerticalAlign: drawing.textVerticalAlign,
+      extendLeft: drawing.extendLeft,
+      extendRight: drawing.extendRight,
+      middlePoint: drawing.middlePoint,
+      priceLabels: drawing.priceLabels,
+      showPriceRange: drawing.showPriceRange,
+      showPercentChange: drawing.showPercentChange,
+      showPipsChange: drawing.showPipsChange,
+      showBarsRange: drawing.showBarsRange,
+      showDateTimeRange: drawing.showDateTimeRange,
+      showDistance: drawing.showDistance,
+      showAngle: drawing.showAngle,
+      alwaysShowStats: drawing.alwaysShowStats,
+      statsPosition: drawing.statsPosition,
+    }),
+    [],
+  );
+
+  const saveTemplateById = useCallback(
+    (id: string) => {
+      const target = drawings.drawings.find((entry) => entry.id === id);
+      if (!target) return;
+      saveDrawingTemplate(target.type, templateOf(target));
+      toast.success(
+        `Default ${getToolDefinition(target.type).label} template saved`,
+      );
+    },
+    [drawings, templateOf],
+  );
+
+  const applyTemplateById = useCallback(
+    (id: string) => {
+      const target = drawings.drawings.find((entry) => entry.id === id);
+      if (!target || !requireUnlocked(target)) return;
+      const template = getDrawingTemplate(target.type);
+      if (Object.keys(template).length === 0) {
+        toast(`No default ${getToolDefinition(target.type).label} template yet`);
+        return;
+      }
+      drawings.replace({ ...target, ...template });
+    },
+    [drawings, requireUnlocked],
   );
 
   const hideDrawingById = useCallback(
@@ -2092,9 +2174,16 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
                         drawing={selectedDrawing}
                         onVisualOrder={orderSelected}
                         onVisibility={scopeSelected}
+                        onSync={syncSelected}
                         onClone={() => cloneSelected(0, 0)}
                         onCopy={() => copyDrawing(selectedDrawing.id)}
                         onHide={hideSelected}
+                        onSaveTemplate={() =>
+                          saveTemplateById(selectedDrawing.id)
+                        }
+                        onApplyTemplate={() =>
+                          applyTemplateById(selectedDrawing.id)
+                        }
                         close={close}
                       />
                     ) : null
@@ -2508,9 +2597,12 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
                 onVisibility={(scope) =>
                   scopeDrawingById(menuDrawing.id, scope)
                 }
+                onSync={(mode) => syncDrawingById(menuDrawing.id, mode)}
                 onClone={() => cloneDrawingById(menuDrawing.id, 0, 0)}
                 onCopy={() => copyDrawing(menuDrawing.id)}
                 onHide={() => hideDrawingById(menuDrawing.id)}
+                onSaveTemplate={() => saveTemplateById(menuDrawing.id)}
+                onApplyTemplate={() => applyTemplateById(menuDrawing.id)}
                 close={() => setCtxMenu(null)}
               />
             </div>
@@ -2598,6 +2690,14 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
         <DrawingSettingsDialog
           drawing={selectedDrawing}
           timeframe={settings.timeframe}
+          toBar={(time) => {
+            const logical = coordIndex.toLogical(time);
+            return Number.isFinite(logical) ? Math.round(logical) : null;
+          }}
+          toTime={(bar) => {
+            const epoch = coordIndex.toEpoch(bar);
+            return Number.isFinite(epoch) ? Math.round(epoch) : null;
+          }}
           onApply={(next) => {
             if (lockDrawings || selectedDrawing.locked) {
               toast("This drawing is locked. Unlock it first.");

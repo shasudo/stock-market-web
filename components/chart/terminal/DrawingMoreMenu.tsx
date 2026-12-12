@@ -11,6 +11,7 @@ import {
 import {
   DRAWING_VISIBILITY_SCOPES,
   type Drawing,
+  type DrawingSyncMode,
   type DrawingVisibilityScope,
   type VisualOrderDirection,
 } from "@/lib/chart/drawings";
@@ -30,9 +31,12 @@ interface DrawingMoreMenuProps {
   readonly drawing: Drawing;
   readonly onVisualOrder: (direction: VisualOrderDirection) => void;
   readonly onVisibility: (scope: DrawingVisibilityScope) => void;
+  readonly onSync: (mode: DrawingSyncMode) => void;
   readonly onClone: () => void;
   readonly onCopy: () => void;
   readonly onHide: () => void;
+  readonly onSaveTemplate: () => void;
+  readonly onApplyTemplate: () => void;
   readonly close: () => void;
 }
 
@@ -85,12 +89,18 @@ export default function DrawingMoreMenu({
   drawing,
   onVisualOrder,
   onVisibility,
+  onSync,
   onClone,
   onCopy,
   onHide,
+  onSaveTemplate,
+  onApplyTemplate,
   close,
 }: DrawingMoreMenuProps) {
-  const [openSub, setOpenSub] = useState<"order" | "visibility" | null>(null);
+  const [openSub, setOpenSub] = useState<
+    "order" | "visibility" | "templates" | null
+  >(null);
+  const synced = drawing.syncMode !== "off";
 
   return (
     <div className="min-w-60 py-1" onMouseLeave={() => setOpenSub(null)}>
@@ -133,6 +143,29 @@ export default function DrawingMoreMenu({
           </MenuItem>
         ))}
       </SubmenuRow>
+      <SubmenuRow
+        icon={Layers}
+        label="Templates"
+        open={openSub === "templates"}
+        onOpen={() => setOpenSub("templates")}
+      >
+        <MenuItem
+          onClick={() => {
+            onSaveTemplate();
+            close();
+          }}
+        >
+          <span className="flex-1 pl-6">Save Drawing Template As...</span>
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            onApplyTemplate();
+            close();
+          }}
+        >
+          <span className="flex-1 pl-6">Apply Default Drawing Template</span>
+        </MenuItem>
+      </SubmenuRow>
       <Divider vertical={false} />
       <MenuItem
         onClick={() => {
@@ -153,6 +186,28 @@ export default function DrawingMoreMenu({
         <span className="w-4" aria-hidden />
         <span className="flex-1">Copy</span>
         <Hint>⌘ + C</Hint>
+      </MenuItem>
+      <MenuItem
+        onClick={() => {
+          onSync("off");
+          close();
+        }}
+      >
+        <span className="w-4 text-center" aria-hidden>
+          {synced ? "" : "✓ "}
+        </span>
+        <span className="flex-1">No sync</span>
+      </MenuItem>
+      <MenuItem
+        onClick={() => {
+          onSync("sync");
+          close();
+        }}
+      >
+        <span className="w-4 text-center" aria-hidden>
+          {synced ? "✓ " : ""}
+        </span>
+        <span className="flex-1">Sync in layout</span>
       </MenuItem>
       <Divider vertical={false} />
       <MenuItem

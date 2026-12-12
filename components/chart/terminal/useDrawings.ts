@@ -109,10 +109,15 @@ export function useDrawings(symbol: string): UseDrawingsResult {
     write(state.symbol, state.drawings);
     if (!editedRef.current) return;
     editedRef.current = false;
-    if (state.drawings.length === 0) {
+    // "No sync" drawings stay on this device: they persist locally above
+    // but never leave for the account copy.
+    const synced = state.drawings.filter(
+      (drawing) => drawing.syncMode !== "off",
+    );
+    if (synced.length === 0 && state.drawings.length === 0) {
       void removeFromServer(drawingsServerKey(state.symbol));
     } else {
-      queuePush(drawingsServerKey(state.symbol), state.drawings);
+      queuePush(drawingsServerKey(state.symbol), synced);
     }
   }, [state.symbol, state.drawings]);
 
