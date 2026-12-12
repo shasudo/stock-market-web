@@ -2,9 +2,7 @@ import type { ShareholdingXbrlHolder } from "./shareholding-xbrl";
 
 export const SUPER_INVESTOR_CATEGORIES = [
   "promoter",
-  "public",
-  "corporate",
-  "angel",
+  "retail",
   "dii",
   "fii",
 ] as const;
@@ -15,9 +13,7 @@ export const SUPER_INVESTOR_CATEGORY_LABELS: Readonly<
   Record<SuperInvestorCategory, string>
 > = {
   promoter: "Promoter",
-  public: "Individuals",
-  corporate: "Corporates",
-  angel: "AIFs & Angel Funds",
+  retail: "Retailers",
   dii: "DIIs",
   fii: "FIIs",
 };
@@ -27,11 +23,8 @@ export const SUPER_INVESTOR_CATEGORY_DESCRIPTIONS: Readonly<
 > = {
   promoter:
     "Promoter and promoter-group entities, across every company they promote",
-  public: "Individual investors and HUFs holding more than 1% of a company",
-  corporate:
-    "Companies, investment firms and LLPs (outside the promoter group) holding more than 1%",
-  angel:
-    "SEBI-registered alternative investment funds, including angel and venture capital funds, holding more than 1%",
+  retail:
+    "Individual investors, HUFs, corporates and AIFs holding more than 1% of a company",
   dii: "Mutual funds, insurers, banks and pension funds holding more than 1%",
   fii: "Foreign portfolio investors, FDI and foreign institutions holding more than 1%",
 };
@@ -55,16 +48,16 @@ const PUBLIC_TABLE_RULES: readonly (readonly [
     /Foreign(PortfolioInvestor|DirectInvestment|VentureCapital|InstitutionalInvestor)|InstitutionsForeign|SovereignWealthFundsForeign|OverseasDepositor|ForeignBank/,
     "fii",
   ],
-  [/AlternativeInvestmentFund|VentureCapital/, "angel"],
+  [/AlternativeInvestmentFund|VentureCapital/, "retail"],
   [
     /MutualFund|Insurance|Banks|ProvidentFund|PensionFund|NBFC|FinancialInstitution|SovereignWealthFundsDomestic|AssetReconstruction|InstitutionsDomestic/,
     "dii",
   ],
-  [/BodiesCorporate/, "corporate"],
+  [/BodiesCorporate/, "retail"],
   // Before the Sep-2022 taxonomy the >Rs 2 lakh table had no "Resident" prefix.
   [
     /ResidentIndividual|IndividualShareholdersHolding|NonResidentIndian|ForeignNational/,
-    "public",
+    "retail",
   ],
 ];
 
@@ -92,10 +85,10 @@ export function classifyHolder(
         subCategory,
       )
     ) {
-      return "public";
+      return "retail";
     }
     if (/BODIES CORPORATE|LLP|LIMITED LIABILITY/.test(subCategory)) {
-      return "corporate";
+      return "retail";
     }
     return null;
   }

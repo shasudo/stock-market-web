@@ -3,11 +3,14 @@ import {
   type SuperInvestorCategory,
 } from "./classify";
 
+const LEGACY_RETAIL_VALUES = new Set(["public", "corporate", "angel"]);
+
 export function readCategory(url: URL): SuperInvestorCategory {
-  const value = url.searchParams.get("category")?.toLowerCase() ?? "";
+  const raw = url.searchParams.get("category")?.toLowerCase() ?? "";
+  const value = LEGACY_RETAIL_VALUES.has(raw) ? "retail" : raw;
   return (SUPER_INVESTOR_CATEGORIES as readonly string[]).includes(value)
     ? (value as SuperInvestorCategory)
-    : "public";
+    : "retail";
 }
 
 export function readLimit(url: URL, fallback: number, max: number): number {

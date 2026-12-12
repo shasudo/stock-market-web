@@ -297,7 +297,7 @@ export function StakeHistoryPanel({
                       </Link>
                       <div className="text-[10px] text-muted-foreground">
                         {row.symbol}
-                        {row.category !== "public" &&
+                        {row.category !== "retail" &&
                         (
                           Object.keys(
                             SUPER_INVESTOR_CATEGORY_LABELS,

@@ -43,7 +43,6 @@ export const TIMEFRAME_OPTIONS: readonly {
 
 interface TopToolbarProps {
   readonly symbol: string;
-  readonly exchange: string;
   readonly timeframe: ChartTimeframe;
   readonly onTimeframe: (timeframe: ChartTimeframe) => void;
   readonly style: ChartStyle;
@@ -147,9 +146,6 @@ export default function TopToolbar(props: TopToolbarProps) {
       >
         <Search className="h-4 w-4" />
         <span>{props.symbol}</span>
-        <span className="rounded bg-muted px-1 py-0.5 text-[10px] font-semibold text-muted-foreground">
-          {props.exchange}
-        </span>
       </ToolbarButton>
       <ToolbarButton label="Compare or add a symbol" onClick={props.onCompare}>
         <Plus className="h-4 w-4" />

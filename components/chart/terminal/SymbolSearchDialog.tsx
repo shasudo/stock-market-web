@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
 import { fetchIndexQuoteSnapshot } from "@/lib/market/instrument-quote-client";
-import { fetchLiveMarketData } from "@/lib/market/live-market-client";
+import {
+  fetchLiveMarketData,
+  type LiveMarketRequest,
+} from "@/lib/market/live-market-client";
 import type { IndexQuoteDTO } from "@/lib/market/instrument-quote-client";
 import { UP_COLOR, DOWN_COLOR, formatNumber } from "./ui";
 
@@ -40,6 +43,22 @@ export function resolveTypeaheadSearch(key: string): string | null {
 }
 
 const RECENT_KEY = "chart:terminal:recent-symbols";
+
+/**
+ * Symbol search covers every listing venue at once so the best matches can
+ * include the NSE row, the BSE row, and indices side by side.
+ */
+export function buildSymbolSearchRequest(term: string): LiveMarketRequest {
+  return {
+    exchange: "Both",
+    filter: "all",
+    page: 1,
+    pageSize: 16,
+    sort: "marketCap",
+    order: "desc",
+    search: term,
+  };
+}
 
 /** Exact symbol first, then symbol prefix, then name prefix, then the rest. */
 export function rankResults(
@@ -128,15 +147,7 @@ export default function SymbolSearchDialog({
     const timer = setTimeout(() => {
       setLoading(true);
       void fetchLiveMarketData(
-        {
-          exchange: "NSE",
-          filter: "all",
-          page: 1,
-          pageSize: 12,
-          sort: "marketCap",
-          order: "desc",
-          search: term,
-        },
+        buildSymbolSearchRequest(term),
         controller.signal,
       )
         .then((response) =>

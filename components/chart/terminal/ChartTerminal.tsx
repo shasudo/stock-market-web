@@ -1610,7 +1610,6 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
     >
       <TopToolbar
         symbol={displaySymbol}
-        exchange={meta?.exchange ?? "NSE"}
         timeframe={settings.timeframe}
         onTimeframe={onTimeframe}
         style={settings.style}

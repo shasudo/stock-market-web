@@ -184,7 +184,7 @@ export function buildStakeHistory(
     const latestCategory =
       [...quarters.entries()]
         .filter(([, entry]) => entry.category !== null)
-        .sort(([a], [b]) => b.localeCompare(a))[0]?.[1].category ?? "public";
+        .sort(([a], [b]) => b.localeCompare(a))[0]?.[1].category ?? "retail";
     rows.push({
       symbol,
       companyName: newestEntry.filing.companyName,
