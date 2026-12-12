@@ -129,7 +129,11 @@ import { type CursorKind } from "./tool-icons";
 import ReplayBar, { REPLAY_SPEEDS } from "./ReplayBar";
 import SidePanel from "./SidePanel";
 import SymbolDetailsPanel from "./SymbolDetailsPanel";
-import SymbolSearchDialog, { type SearchResult } from "./SymbolSearchDialog";
+import SymbolSearchDialog, {
+  resolveSymbolSearchInitial,
+  resolveTypeaheadSearch,
+  type SearchResult,
+} from "./SymbolSearchDialog";
 import TerminalChart, {
   type ChartContextMenu,
   type ChartPriceLine,
@@ -329,6 +333,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
   const [searchMode, setSearchMode] = useState<"symbol" | "compare" | null>(
     null,
   );
+  const [searchInitialQuery, setSearchInitialQuery] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState<string | null>(null);
   const [settingsTab, setSettingsTab] = useState<
@@ -1396,6 +1401,16 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
     [router],
   );
 
+  const openSymbolSearch = useCallback(() => {
+    setSearchInitialQuery(resolveSymbolSearchInitial(displaySymbol));
+    setSearchMode("symbol");
+  }, [displaySymbol]);
+
+  const openCompareSearch = useCallback(() => {
+    setSearchInitialQuery("");
+    setSearchMode("compare");
+  }, []);
+
   const onSearchSelect = useCallback(
     (result: SearchResult) => {
       const mode = searchMode;
@@ -1521,8 +1536,25 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
       }
       if (event.key === "/" && !event.ctrlKey && !event.metaKey) {
         event.preventDefault();
+        setSearchInitialQuery("");
         setSearchMode("symbol");
-      } else if (
+        return;
+      }
+      if (
+        searchMode === null &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+      ) {
+        const typed = resolveTypeaheadSearch(event.key);
+        if (typed !== null) {
+          event.preventDefault();
+          setSearchInitialQuery(typed);
+          setSearchMode("symbol");
+          return;
+        }
+      }
+      if (
         (event.ctrlKey || event.metaKey) &&
         event.key.toLowerCase() === "z"
       ) {
@@ -1533,7 +1565,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [drawings, chooseTool]);
+  }, [drawings, chooseTool, searchMode]);
 
   // ── overlay values ─────────────────────────────────────────────────────
   const shownIndex =
@@ -1605,8 +1637,8 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
         onTimeframe={onTimeframe}
         style={settings.style}
         onStyle={(style) => patchSettings({ style })}
-        onSearch={() => setSearchMode("symbol")}
-        onCompare={() => setSearchMode("compare")}
+        onSearch={openSymbolSearch}
+        onCompare={openCompareSearch}
         onIndicators={() => setPickerOpen(true)}
         indicatorCount={indicators.instances.length}
         templateNames={templates.map((entry) => entry.name)}
@@ -1918,18 +1950,6 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
                     {signed(quote.netChange)} ({signed(quote.pctChange)}%)
                   </b>
                 )}
-                {quote &&
-                  quote.lastPrice > 0 &&
-                  settings.display.showBuySell && (
-                    <span className="flex items-center gap-1">
-                      <span className="rounded bg-error/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-error">
-                        SELL {formatNumber(quote.lastPrice)}
-                      </span>
-                      <span className="rounded bg-success/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-success">
-                        BUY {formatNumber(quote.lastPrice)}
-                      </span>
-                    </span>
-                  )}
               </div>
               {shown && settings.display.showChartValues && (
                 <div className="flex flex-wrap items-center gap-x-2.5 font-mono text-[12px] text-muted-foreground">
@@ -2277,6 +2297,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
       <SymbolSearchDialog
         open={searchMode !== null}
         title={searchMode === "compare" ? "Compare symbol" : "Symbol search"}
+        initialQuery={searchInitialQuery}
         onSelect={onSearchSelect}
         onClose={() => setSearchMode(null)}
       />

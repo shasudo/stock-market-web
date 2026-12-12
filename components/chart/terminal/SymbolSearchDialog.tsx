@@ -19,8 +19,24 @@ export interface SearchResult {
 interface SymbolSearchDialogProps {
   readonly open: boolean;
   readonly title: string;
+  readonly initialQuery?: string;
   readonly onSelect: (result: SearchResult) => void;
   readonly onClose: () => void;
+}
+
+/** Clicking the current symbol prefills the search with that symbol. */
+export function resolveSymbolSearchInitial(symbol: string): string {
+  return symbol.trim().toUpperCase();
+}
+
+/**
+ * Typing a plain letter or digit outside an input opens symbol search with
+ * that character. Returns null for keys that must not trigger search
+ * (such as "/" which opens an empty search, or multi-char keys).
+ */
+export function resolveTypeaheadSearch(key: string): string | null {
+  if (!/^[A-Za-z0-9]$/.test(key)) return null;
+  return key;
 }
 
 const RECENT_KEY = "chart:terminal:recent-symbols";
@@ -69,15 +85,31 @@ export function rememberSymbol(result: SearchResult): void {
 export default function SymbolSearchDialog({
   open,
   title,
+  initialQuery = "",
   onSelect,
   onClose,
 }: SymbolSearchDialogProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [stocks, setStocks] = useState<readonly SearchResult[]>([]);
   const [indices, setIndices] = useState<readonly IndexQuoteDTO[]>([]);
   const [loading, setLoading] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Reset the query each time the dialog opens (or opens with a new prefill).
+  // Render-phase adjustment so typing in the input never resets the query.
+  const [prevOpenState, setPrevOpenState] = useState({ open, initialQuery });
+  if (
+    prevOpenState.open !== open ||
+    prevOpenState.initialQuery !== initialQuery
+  ) {
+    setPrevOpenState({ open, initialQuery });
+    if (open) {
+      setQuery(initialQuery);
+      setStocks([]);
+      setHighlight(0);
+    }
+  }
 
   useEffect(() => {
     if (!open) return;

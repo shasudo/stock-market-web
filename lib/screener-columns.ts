@@ -1,3 +1,5 @@
+import { resolveTimeframeCapability } from "@/lib/technical/timeframes";
+
 export interface AddColumnGroupOption {
   id: string;
   label: string;
@@ -17,7 +19,13 @@ export interface AddedColumnDefinition {
   readonly groupId: string | null;
   readonly groupLabel: string;
   readonly itemId: string | null;
-  readonly kind: "change" | "option";
+  readonly kind: "change" | "option" | "candlestick-top-pick";
+  /**
+   * For a top-pick column: the selected candlestick pattern ids it chooses
+   * from, in picker order. Ranked against BASIC_CANDLESTICK_PATTERN_IDS when
+   * a row's value is derived.
+   */
+  readonly selectedItemIds?: readonly string[];
 }
 
 export const ADD_TIMEFRAMES = [
@@ -726,6 +734,26 @@ export const emptyAddColumnSelection: AddColumnSelection = {
 };
 
 /**
+ * Whether the summary scan already covers a timeframe's candlesticks: daily or
+ * coarser, served from the stored daily history. Mirrors
+ * isPatternSummaryTimeframe in lib/market/pattern-summary.ts (kept local to
+ * avoid a module cycle: that module builds on this file's column groups).
+ */
+function isSummaryCoveredTimeframe(timeframeId: string): boolean {
+  const capability = resolveTimeframeCapability(timeframeId);
+  return (
+    capability.status === "supported" &&
+    capability.dhanInterval === "day" &&
+    capability.acquisition !== "daily-history-range"
+  );
+}
+
+/** The single-column id for a timeframe's consolidated candlestick picks. */
+export function candlestickTopPickColumnId(timeframeId: string): string {
+  return `${timeframeId}:candlesticks:top-pick`;
+}
+
+/**
  * Removes unrecognized picker IDs from a value received over the network.
  * The browser uses the same list, but this keeps the server-side resolver from
  * accepting arbitrary group or item names.
@@ -800,7 +828,17 @@ export function buildAddedColumnDefinitions(
         },
       ];
     }
-    return selectedItems.map(({ group, item }) => ({
+    // One column per timeframe no matter how many candlesticks are picked:
+    // the summary scan already covers daily and coarser history (its cell
+    // shows the top pick), and intraday picks collapse into a single
+    // top-priority cell instead of a Yes/No column per pattern.
+    const candlestickItems = selectedItems.filter(
+      ({ group }) => group.id === "candlesticks",
+    );
+    const otherItems = selectedItems.filter(
+      ({ group }) => group.id !== "candlesticks",
+    );
+    const defs: AddedColumnDefinition[] = otherItems.map(({ group, item }) => ({
       id: `${timeframe.id}:${group.id}:${item.id}`,
       timeframeId: timeframe.id,
       timeframeLabel: timeframe.label,
@@ -810,6 +848,22 @@ export function buildAddedColumnDefinitions(
       itemId: item.id,
       kind: "option",
     }));
+    const coveredBySummary = isSummaryCoveredTimeframe(timeframe.id);
+    if (candlestickItems.length > 0 && !coveredBySummary) {
+      const candlestickGroup = candlestickItems[0]!.group;
+      defs.push({
+        id: candlestickTopPickColumnId(timeframe.id),
+        timeframeId: timeframe.id,
+        timeframeLabel: timeframe.label,
+        label: "Candlestick",
+        groupId: candlestickGroup.id,
+        groupLabel: candlestickGroup.label,
+        itemId: null,
+        kind: "candlestick-top-pick",
+        selectedItemIds: candlestickItems.map(({ item }) => item.id),
+      });
+    }
+    return defs;
   });
 }
 

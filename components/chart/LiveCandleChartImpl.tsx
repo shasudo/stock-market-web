@@ -38,6 +38,8 @@ import {
 } from "@/lib/market/chart-data-client";
 import type { ChartCandle, ChartTimeframe } from "@/lib/market/chart-candles";
 import SymbolSearchDialog, {
+  resolveSymbolSearchInitial,
+  resolveTypeaheadSearch,
   type SearchResult,
 } from "./terminal/SymbolSearchDialog";
 
@@ -149,6 +151,7 @@ export default function LiveCandleChart({
   );
   const [style, setStyle] = useState<CoreStyle>("candles");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchInitialQuery, setSearchInitialQuery] = useState("");
   const [goToDate, setGoToDate] = useState("");
   const requestKey = `${symbol}|${exchange ?? ""}|${range}`;
   // Reset the go-to-date input when the viewed symbol/range changes.
@@ -175,6 +178,29 @@ export default function LiveCandleChart({
   useEffect(() => {
     styleRef.current = style;
   }, [style]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (searchOpen) return;
+      const target = event.target as HTMLElement | null;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === "/") {
+        event.preventDefault();
+        setSearchInitialQuery("");
+        setSearchOpen(true);
+        return;
+      }
+      const typed = resolveTypeaheadSearch(event.key);
+      if (typed !== null) {
+        event.preventDefault();
+        setSearchInitialQuery(typed);
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [searchOpen]);
 
   const activeSeries = useCallback(():
     | ISeriesApi<"Candlestick">
@@ -598,7 +624,6 @@ export default function LiveCandleChart({
   const quote = data?.quote;
   const isUp = (quote?.netChange ?? 0) >= 0;
   const empty = !loading && !error && data?.status === "empty";
-  const lastPrice = quote?.lastPrice ?? legend?.close ?? 0;
 
   return (
     <div
@@ -610,7 +635,10 @@ export default function LiveCandleChart({
         <button
           id="chart-symbol-search"
           type="button"
-          onClick={() => setSearchOpen(true)}
+          onClick={() => {
+            setSearchInitialQuery(resolveSymbolSearchInitial(symbol));
+            setSearchOpen(true);
+          }}
           title="Search symbol"
           aria-label="Search symbol"
           className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-foreground hover:bg-muted"
@@ -661,23 +689,6 @@ export default function LiveCandleChart({
           Alert
         </button>
         <span className="flex-1" />
-        <span
-          className="flex items-center gap-1"
-          title="Trade at the last price"
-        >
-          <span
-            id="chart-core-sell"
-            className="rounded-md bg-error/10 px-2 py-1 font-mono text-[11px] font-bold text-error"
-          >
-            SELL {formatPrice(lastPrice)}
-          </span>
-          <span
-            id="chart-core-buy"
-            className="rounded-md bg-success/10 px-2 py-1 font-mono text-[11px] font-bold text-success"
-          >
-            BUY {formatPrice(lastPrice)}
-          </span>
-        </span>
       </div>
 
       <div
@@ -833,6 +844,7 @@ export default function LiveCandleChart({
       <SymbolSearchDialog
         open={searchOpen}
         title="Symbol search"
+        initialQuery={searchInitialQuery}
         onSelect={onPickSymbol}
         onClose={() => setSearchOpen(false)}
       />

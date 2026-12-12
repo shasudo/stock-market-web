@@ -80,6 +80,7 @@ import PatternCompaniesDialog from "@/components/PatternCompaniesDialog";
 import {
   candlestickMatchesForRow,
   combinePatternMatches,
+  injectConsolidatedCandlestickValues,
   isCandlestickPendingForRow,
   isPatternPendingForRow,
   patternMatchesForRow,
@@ -90,6 +91,7 @@ import {
   isPatternSummaryTimeframe,
   patternTimeframeLabel,
   resolvePatternSummaryTimeframes,
+  shouldShowPatternSummaryColumn,
   type PatternOptionCount,
   type PatternSummaryPayload,
 } from "@/lib/market/pattern-summary";
@@ -1504,13 +1506,15 @@ const StockTable = ({
                         theme={theme}
                         filter={technicalColumnFilters[col.id]}
                         onApplyFilter={
-                          onApplyTechnicalColumnFilter
+                          onApplyTechnicalColumnFilter &&
+                          col.kind !== "candlestick-top-pick"
                             ? (filter) =>
                                 onApplyTechnicalColumnFilter(col.id, filter)
                             : undefined
                         }
                         onSort={
-                          isUniverseScreenableColumn(col)
+                          isUniverseScreenableColumn(col) &&
+                          col.kind !== "candlestick-top-pick"
                             ? () => onSort(col.id)
                             : undefined
                         }
@@ -1699,8 +1703,6 @@ const StockTable = ({
 };
 
 export type MarketPageTheme = "terminal" | "vgs";
-
-const PATTERN_SUMMARY_COLUMNS = ["Candlestick", "Chart Patterns"];
 
 function MarketPageContent({
   enableAddColumns = true,
@@ -1992,6 +1994,29 @@ function MarketPageContent({
     }));
   }, [updateActiveTabSettings]);
 
+  /**
+   * Removing the single consolidated candlestick column clears the whole
+   * candlestick selection (it spans every picked pattern for its timeframe).
+   */
+  const removeConsolidatedCandlestickColumn = useCallback(() => {
+    updateActiveTabSettings((prev) => {
+      const nextGroups = { ...prev.selectedAddColumnConfig.groups };
+      delete nextGroups.candlesticks;
+      const nextFilters = { ...prev.technicalColumnFilters };
+      for (const key of Object.keys(nextFilters)) {
+        if (key.includes(":candlesticks:")) delete nextFilters[key];
+      }
+      return {
+        ...prev,
+        technicalColumnFilters: nextFilters,
+        selectedAddColumnConfig: {
+          ...prev.selectedAddColumnConfig,
+          groups: nextGroups,
+        },
+      };
+    });
+  }, [updateActiveTabSettings]);
+
   const [addedColumnValues, setAddedColumnValues] = useState<AddedColumnValues>(
     {},
   );
@@ -2109,14 +2134,20 @@ function MarketPageContent({
   }, [selectedExchange]);
 
   const isTodayTab = activeTab === "today";
+  // Total Market hides pattern columns until a candlestick filter is picked,
+  // when the single consolidated "Candlestick" column joins the table.
+  const keepBaseColumn = (col: string) =>
+    shouldShowPatternSummaryColumn(
+      col,
+      hidePatternColumns,
+      candlestickPatternFilter.length,
+    );
   const activeBaseColumns = (isTodayTab ? todayBaseColumns : standardBaseColumns).filter(
-    (col) => !(hidePatternColumns && PATTERN_SUMMARY_COLUMNS.includes(col)),
+    keepBaseColumn,
   );
   const activeToggleableBaseColumns = (
     isTodayTab ? TODAY_TOGGLEABLE_COLUMNS : STANDARD_TOGGLEABLE_COLUMNS
-  ).filter(
-    (col) => !(hidePatternColumns && PATTERN_SUMMARY_COLUMNS.includes(col)),
-  );
+  ).filter(keepBaseColumn);
   const currentColumns = isTodayTab
     ? []
     : columnsByPeriod[activeTab as TimePeriod | SubTab] || [];
@@ -2638,7 +2669,12 @@ function MarketPageContent({
           );
         }
         if (!controller.signal.aborted) {
-          setAddedColumnValues(payload.values as AddedColumnValues);
+          setAddedColumnValues(
+            injectConsolidatedCandlestickValues(
+              (payload.values as AddedColumnValues) ?? {},
+              addedColumns,
+            ),
+          );
         }
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -4152,11 +4188,13 @@ function MarketPageContent({
                           <button
                             type="button"
                             onClick={() =>
-                              removeAddedColumn(
-                                col.groupId,
-                                col.itemId,
-                                col.timeframeId,
-                              )
+                              col.kind === "candlestick-top-pick"
+                                ? removeConsolidatedCandlestickColumn()
+                                : removeAddedColumn(
+                                    col.groupId,
+                                    col.itemId,
+                                    col.timeframeId,
+                                  )
                             }
                             className="ml-0.5 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-error dark:hover:text-rose-400"
                             title="Remove column"
