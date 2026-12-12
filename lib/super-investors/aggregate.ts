@@ -335,9 +335,7 @@ export const DEFAULT_MIN_HOLDINGS: Readonly<
   Record<SuperInvestorCategory, number>
 > = {
   promoter: 2,
-  corporate: 2,
-  angel: 1,
-  public: 2,
+  retail: 2,
   dii: 1,
   fii: 1,
 };

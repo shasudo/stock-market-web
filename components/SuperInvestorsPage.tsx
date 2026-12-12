@@ -113,10 +113,14 @@ function readTab(value: string | null): Tab {
   return TABS.find((tab) => TAB_PARAM[tab] === value) ?? "Investors";
 }
 
+const LEGACY_RETAIL_VALUES = new Set(["public", "corporate", "angel"]);
+
 function readCategory(value: string | null): SuperInvestorCategory {
-  return (SUPER_INVESTOR_CATEGORIES as readonly string[]).includes(value ?? "")
-    ? (value as SuperInvestorCategory)
-    : "public";
+  const normalized = value ?? "";
+  const mapped = LEGACY_RETAIL_VALUES.has(normalized) ? "retail" : normalized;
+  return (SUPER_INVESTOR_CATEGORIES as readonly string[]).includes(mapped)
+    ? (mapped as SuperInvestorCategory)
+    : "retail";
 }
 
 type MetaListener = (
@@ -257,9 +261,7 @@ function InvestorsTable({
           ? `Showing ${data.investors.length} of ${data.total.toLocaleString("en-IN")}${
               deferredSearch
                 ? " matches"
-                : category === "public" ||
-                    category === "promoter" ||
-                    category === "corporate"
+                : category === "retail" || category === "promoter"
                   ? " with 2+ holdings"
                   : ""
             }, ${sortCaption(sort)}.`
