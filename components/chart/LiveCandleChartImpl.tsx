@@ -19,8 +19,13 @@ import {
 import {
   Bell,
   ChartCandlestick,
+  ChevronLeft,
+  ChevronRight,
   Loader2,
+  Minus,
+  Plus,
   RefreshCw,
+  RotateCcw,
   Search,
 } from "lucide-react";
 import {
@@ -32,6 +37,7 @@ import {
 } from "@/lib/chart/analytics";
 import { resolveCoreCanvasTheme, useIsDark } from "@/lib/chart/chart-theme";
 import { openChartAlerts, openChartIndicators } from "@/lib/chart/chart-events";
+import { shiftLogicalRange, zoomLogicalRange } from "@/lib/chart/nav-range";
 import {
   fetchChartData,
   type ChartDataDTO,
@@ -595,6 +601,25 @@ export default function LiveCandleChart({
     [symbol, onSymbolChange, router],
   );
 
+  const adjustView = useCallback(
+    (direction: "in" | "out" | "left" | "right") => {
+      const chart = chartRef.current;
+      if (!chart) return;
+      const range = chart.timeScale().getVisibleLogicalRange();
+      if (!range) return;
+      chart.timeScale().setVisibleLogicalRange(
+        direction === "in" || direction === "out"
+          ? zoomLogicalRange(range, direction)
+          : shiftLogicalRange(range, direction),
+      );
+    },
+    [],
+  );
+
+  const resetCoreView = useCallback(() => {
+    chartRef.current?.timeScale().fitContent();
+  }, []);
+
   const data = result && result.key.startsWith(requestKey) ? result.data : null;
   const usedTimeframe =
     result && result.key.startsWith(requestKey) ? result.usedTimeframe : null;
@@ -788,6 +813,56 @@ export default function LiveCandleChart({
 
       <div className="relative min-h-0 flex-1">
         <div ref={containerRef} className="absolute inset-0" />
+
+        {!loading && !error && !empty && (
+          <div className="absolute bottom-9 left-3 z-10 flex flex-row gap-2">
+            <button
+              type="button"
+              aria-label="Zoom out"
+              title="Zoom out (−)"
+              onClick={() => adjustView("out")}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-md hover:bg-muted"
+            >
+              <Minus className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom in"
+              title="Zoom in (+)"
+              onClick={() => adjustView("in")}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-md hover:bg-muted"
+            >
+              <Plus className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Pan left"
+              title="Scroll left (←)"
+              onClick={() => adjustView("left")}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-md hover:bg-muted"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Pan right"
+              title="Scroll right (→)"
+              onClick={() => adjustView("right")}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-md hover:bg-muted"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Refresh and reset chart view"
+              title="Go to realtime and reset view"
+              onClick={resetCoreView}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-md hover:bg-muted"
+            >
+              <RotateCcw className="h-5 w-5" />
+            </button>
+          </div>
+        )}
 
         {intradayFallback && !loading && !empty && (
           <p className="absolute bottom-2 left-3 z-10 rounded-md bg-background/85 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
