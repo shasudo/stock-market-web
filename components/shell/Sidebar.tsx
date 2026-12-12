@@ -222,17 +222,31 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    // Follow the active route after navigation so a stale manual toggle never
+    // pins the wrong section open.
+    setLastPath(pathname);
+    setOpen({});
+  }
 
   return (
     <nav aria-label="Primary" className="flex h-full flex-col gap-4 overflow-y-auto px-3 py-4">
       {SECTIONS.map((section) => {
         const sectionActive = section.items.some((i) => isActive(pathname, i.href));
-        const expanded = open[section.title] ?? sectionActive ?? section.title === "Overview";
+        const expanded = open[section.title] ?? sectionActive;
+        // Accordion: opening one section contracts every other section.
+        const toggleSection = () => {
+          const next: Record<string, boolean> = {};
+          for (const s of SECTIONS) next[s.title] = false;
+          next[section.title] = !expanded;
+          setOpen(next);
+        };
         return (
           <div key={section.title}>
             <button
               type="button"
-              onClick={() => setOpen((s) => ({ ...s, [section.title]: !expanded }))}
+              onClick={toggleSection}
               aria-expanded={expanded}
               className={cn(
                 "flex w-full items-center justify-between px-2 py-1 text-[11px] font-semibold tracking-wider uppercase",

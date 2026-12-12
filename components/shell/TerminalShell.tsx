@@ -31,7 +31,15 @@ export default function TerminalShell({ children }: { children: React.ReactNode 
   const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuthStore();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => pathname.startsWith("/chart"));
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    // Charts need the room: contract the sidebar whenever a chart route opens.
+    if (pathname.startsWith("/chart")) {
+      setCollapsed(true);
+    }
+  }
 
   const handleLogout = () => {
     logout();
