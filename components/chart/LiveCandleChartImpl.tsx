@@ -137,7 +137,6 @@ export default function LiveCandleChart({
   const lineSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const areaSeriesRef = useRef<ISeriesApi<"Area"> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
-  const prevCloseLineRef = useRef<IPriceLine | null>(null);
   const lastLineRef = useRef<IPriceLine | null>(null);
   const renderedRef = useRef<{ key: string; candles: readonly ChartCandle[] }>({
     key: "",
@@ -224,7 +223,6 @@ export default function LiveCandleChart({
         entry.current = null;
       }
     }
-    prevCloseLineRef.current = null;
     lastLineRef.current = null;
     const priceFormat = { type: "price" as const, precision: 2, minMove: 0.01 };
     if (next === "line") {
@@ -344,7 +342,6 @@ export default function LiveCandleChart({
       lineSeriesRef.current = null;
       areaSeriesRef.current = null;
       volumeSeriesRef.current = null;
-      prevCloseLineRef.current = null;
       lastLineRef.current = null;
       renderedRef.current = { key: "", candles: [] };
     };
@@ -450,23 +447,9 @@ export default function LiveCandleChart({
         candles.map((candle) => [candle.time as Time, candle]),
       );
 
-      if (prevCloseLineRef.current) {
-        main.removePriceLine(prevCloseLineRef.current);
-        prevCloseLineRef.current = null;
-      }
       if (lastLineRef.current) {
         main.removePriceLine(lastLineRef.current);
         lastLineRef.current = null;
-      }
-      if (chartData.quote.prevClose > 0) {
-        prevCloseLineRef.current = main.createPriceLine({
-          price: chartData.quote.prevClose,
-          color: "#86868B",
-          lineWidth: 1,
-          lineStyle: LineStyle.Dashed,
-          axisLabelVisible: true,
-          title: "Prev close",
-        });
       }
       const last = candles[candles.length - 1];
       if (last) {

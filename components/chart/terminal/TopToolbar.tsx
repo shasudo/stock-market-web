@@ -72,9 +72,8 @@ interface TopToolbarProps {
   readonly onDeleteLayout: (name: string) => void;
   readonly showGrid: boolean;
   readonly showVolume: boolean;
-  readonly showPrevClose: boolean;
   readonly scaleMode: ScaleMode;
-  readonly onToggle: (key: "showGrid" | "showVolume" | "showPrevClose") => void;
+  readonly onToggle: (key: "showGrid" | "showVolume") => void;
   readonly onScaleMode: (mode: ScaleMode) => void;
   readonly onSettings: () => void;
   readonly fullscreen: boolean;
@@ -418,7 +417,6 @@ export default function TopToolbar(props: TopToolbarProps) {
               [
                 ["showGrid", "Grid lines", props.showGrid],
                 ["showVolume", "Volume", props.showVolume],
-                ["showPrevClose", "Previous close line", props.showPrevClose],
               ] as const
             ).map(([key, label, value]) => (
               <MenuItem
