@@ -173,6 +173,7 @@ const SECTIONS: Section[] = [
       { href: "/portfolio/management", label: "Management", icon: Wallet },
       { href: "/watchlist", label: "Watchlist", icon: Eye },
       { href: "/watchlist/preposition", label: "Preposition WL", icon: Bookmark },
+      { href: "/watchlist/super-investors", label: "Superinvestor Watchlist", icon: Star },
       { href: "/alerts", label: "Alerts", icon: Bell },
       { href: "/chart-indicators", label: "Indicators", icon: SlidersHorizontal },
     ],
