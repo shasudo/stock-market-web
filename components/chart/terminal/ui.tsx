@@ -86,6 +86,8 @@ interface MenuProps {
   readonly align?: "left" | "right";
   readonly side?: "bottom" | "right" | "top";
   readonly className?: string;
+  /** Positioning context for absolutely-placed triggers (default relative). */
+  readonly wrapperClassName?: string;
 }
 
 /**
@@ -99,6 +101,7 @@ export function Menu({
   align = "left",
   side = "bottom",
   className,
+  wrapperClassName = "relative",
 }: MenuProps) {
   const [position, setPosition] = useState<{
     top: number;
@@ -155,7 +158,7 @@ export function Menu({
   };
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={wrapperClassName}>
       {trigger({ open, toggle })}
       {position && (
         <div

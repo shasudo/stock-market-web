@@ -225,7 +225,7 @@ export default function DrawingToolbar(props: DrawingToolbarProps) {
       aria-label={`${label}: more options`}
       title={`${label}: more options`}
       onClick={toggle}
-      className="absolute -right-1 top-1/2 flex h-6 w-3.5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground group-hover/slot:opacity-100 focus:opacity-100"
+      className="pointer-events-auto absolute -right-1 top-1/2 flex h-6 w-3.5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground group-hover/slot:opacity-100 focus:opacity-100"
     >
       <ChevronLeft className="h-3.5 w-3.5" />
     </button>
@@ -315,6 +315,7 @@ export default function DrawingToolbar(props: DrawingToolbarProps) {
         </ToolbarButton>
         <Menu
           side="right"
+          wrapperClassName="pointer-events-none absolute inset-0"
           trigger={({ toggle }) => arrowButton("Cursors", toggle)}
         >
           {(close) => (
@@ -391,6 +392,7 @@ export default function DrawingToolbar(props: DrawingToolbarProps) {
             </ToolbarButton>
             <Menu
               side="right"
+              wrapperClassName="pointer-events-none absolute inset-0"
               trigger={({ toggle }) => arrowButton(GROUP_TIPS[group], toggle)}
             >
               {(close) => (
@@ -429,6 +431,7 @@ export default function DrawingToolbar(props: DrawingToolbarProps) {
         </ToolbarButton>
         <Menu
           side="right"
+          wrapperClassName="pointer-events-none absolute inset-0"
           trigger={({ toggle }) => arrowButton("Emoji", toggle)}
         >
           {(close) => (
@@ -509,6 +512,7 @@ export default function DrawingToolbar(props: DrawingToolbarProps) {
         </ToolbarButton>
         <Menu
           side="right"
+          wrapperClassName="pointer-events-none absolute inset-0"
           trigger={({ toggle }) => arrowButton("Magnets", toggle)}
         >
           {(close) => (
@@ -604,6 +608,7 @@ export default function DrawingToolbar(props: DrawingToolbarProps) {
         </ToolbarButton>
         <Menu
           side="right"
+          wrapperClassName="pointer-events-none absolute inset-0"
           trigger={({ toggle }) => arrowButton("Lock", toggle)}
         >
           {(close) => (
@@ -673,6 +678,7 @@ export default function DrawingToolbar(props: DrawingToolbarProps) {
         </ToolbarButton>
         <Menu
           side="right"
+          wrapperClassName="pointer-events-none absolute inset-0"
           trigger={({ toggle }) => arrowButton("Hide", toggle)}
         >
           {(close) => (
@@ -752,6 +758,7 @@ export default function DrawingToolbar(props: DrawingToolbarProps) {
         </ToolbarButton>
         <Menu
           side="right"
+          wrapperClassName="pointer-events-none absolute inset-0"
           trigger={({ toggle }) => arrowButton("Remove", toggle)}
         >
           {(close) => {

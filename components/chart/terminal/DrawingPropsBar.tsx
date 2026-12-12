@@ -8,6 +8,7 @@ import {
   LockOpen,
   Brush,
   Hexagon,
+  Plus,
   Trash2,
   Type,
 } from "lucide-react";
@@ -68,42 +69,35 @@ function Swatches({
 }) {
   return (
     <div className="w-max p-2">
-      <div className="grid grid-cols-8 gap-1">
-      {DRAWING_COLORS.map((color) => (
-        <button
-          key={color}
-          type="button"
-          aria-label={`${label} ${color}`}
-          aria-pressed={value === color}
-          onClick={() => onPick(color)}
-          className={`h-5 w-5 rounded-full border border-border ${
-            value === color
-              ? "ring-2 ring-ring ring-offset-1 ring-offset-background"
-              : ""
-          }`}
-          style={{ backgroundColor: color }}
-        />
-      ))}
-      <label
-        className="relative h-5 w-5 cursor-pointer overflow-hidden rounded-full border border-dashed border-muted-foreground"
-        title="Custom colour"
-      >
-        <span
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background:
-              "conic-gradient(#f55, #ff5, #5f5, #5ff, #55f, #f5f, #f55)",
-          }}
-        />
-        <input
-          type="color"
-          aria-label="Custom colour"
-          value={value}
-          onChange={(event) => onPick(event.target.value)}
-          className="absolute inset-0 cursor-pointer opacity-0"
-        />
-      </label>
+      <div className="grid grid-cols-8 gap-1.5">
+        {DRAWING_COLORS.map((color) => (
+          <button
+            key={color}
+            type="button"
+            aria-label={`${label} ${color}`}
+            aria-pressed={value === color}
+            onClick={() => onPick(color)}
+            className={`h-6 w-6 rounded-full border border-black/10 ${
+              value === color
+                ? "ring-2 ring-ring ring-offset-2 ring-offset-background"
+                : ""
+            }`}
+            style={{ backgroundColor: color }}
+          />
+        ))}
+        <label
+          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground hover:bg-muted"
+          title="Custom colour"
+        >
+          <Plus aria-hidden className="h-3.5 w-3.5" />
+          <input
+            type="color"
+            aria-label="Custom colour"
+            value={value}
+            onChange={(event) => onPick(event.target.value)}
+            className="absolute h-0 w-0 opacity-0"
+          />
+        </label>
       </div>
       {opacity !== undefined && onOpacity && (
         <div className="flex items-center gap-2 px-1 pt-2">
