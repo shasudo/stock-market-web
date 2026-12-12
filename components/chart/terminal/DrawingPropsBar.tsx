@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   GripVertical,
   LayoutGrid,
@@ -15,6 +15,8 @@ import {
 import {
   DRAWING_COLORS,
   getToolDefinition,
+  loadCustomColors,
+  saveCustomColor,
   type DashStyle,
   type Drawing,
 } from "@/lib/chart/drawings";
@@ -67,9 +69,15 @@ function Swatches({
   opacity?: number;
   onOpacity?: (next: number) => void;
 }) {
+  const [customs, setCustoms] = useState<string[]>(() => loadCustomColors());
+  const pickCustom = (next: string): void => {
+    saveCustomColor(next);
+    setCustoms(loadCustomColors());
+    onPick(next);
+  };
   return (
     <div className="w-max p-2">
-      <div className="grid grid-cols-8 gap-1.5">
+      <div className="grid grid-cols-10 gap-1.5">
         {DRAWING_COLORS.map((color) => (
           <button
             key={color}
@@ -77,16 +85,33 @@ function Swatches({
             aria-label={`${label} ${color}`}
             aria-pressed={value === color}
             onClick={() => onPick(color)}
-            className={`h-6 w-6 rounded-full border border-black/10 ${
+            className={`h-6 w-6 rounded-full border border-black/15 ${
               value === color
-                ? "ring-2 ring-ring ring-offset-2 ring-offset-background"
+                ? "ring-2 ring-neutral-500 ring-offset-2 ring-offset-background"
+                : ""
+            }`}
+            style={{ backgroundColor: color }}
+          />
+        ))}
+      </div>
+      <div className="flex items-center gap-1.5 pt-2">
+        {customs.map((color) => (
+          <button
+            key={color}
+            type="button"
+            aria-label={`${label} ${color}`}
+            aria-pressed={value === color}
+            onClick={() => onPick(color)}
+            className={`h-6 w-6 rounded-[6px] border border-black/15 ${
+              value === color
+                ? "ring-2 ring-neutral-500 ring-offset-2 ring-offset-background"
                 : ""
             }`}
             style={{ backgroundColor: color }}
           />
         ))}
         <label
-          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground hover:bg-muted"
+          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[6px] border border-dashed border-muted-foreground text-muted-foreground hover:bg-muted"
           title="Custom colour"
         >
           <Plus aria-hidden className="h-3.5 w-3.5" />
@@ -94,7 +119,7 @@ function Swatches({
             type="color"
             aria-label="Custom colour"
             value={value}
-            onChange={(event) => onPick(event.target.value)}
+            onChange={(event) => pickCustom(event.target.value)}
             className="absolute h-0 w-0 opacity-0"
           />
         </label>
@@ -109,7 +134,10 @@ function Swatches({
             value={opacity}
             aria-label={`${label} opacity`}
             onChange={(event) => onOpacity(Number(event.target.value))}
-            className="w-28 accent-[#2962FF]"
+            style={{
+              background: `linear-gradient(to right, ${value} ${opacity}%, #f5f5f5 ${opacity}%)`,
+            }}
+            className="h-1.5 w-32 appearance-none rounded-full ring-1 ring-inset ring-neutral-300 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-neutral-400 [&::-moz-range-thumb]:bg-white [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-neutral-400 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow"
           />
           <span className="w-9 shrink-0 text-right text-[11px] text-foreground">
             {opacity}%
