@@ -8,6 +8,8 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  ChevronsLeft,
+  ChevronsRight,
   Inbox,
   Loader2,
   Search,
@@ -762,7 +764,13 @@ const INFO_SECTIONS = [
   },
 ];
 
-function InformationSidebar({ meta }: { meta: SuperInvestorMeta | null }) {
+function InformationSidebar({
+  meta,
+  onMinimize,
+}: {
+  meta: SuperInvestorMeta | null;
+  onMinimize: () => void;
+}) {
   const [expanded, setExpanded] = useState<Set<string>>(
     new Set(["about", "freshness"]),
   );
@@ -776,9 +784,20 @@ function InformationSidebar({ meta }: { meta: SuperInvestorMeta | null }) {
 
   return (
     <div className="space-y-3">
-      <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
-        Portfolio Insights
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
+          Portfolio Insights
+        </h2>
+        <button
+          type="button"
+          onClick={onMinimize}
+          title="Minimize panel"
+          aria-label="Minimize portfolio insights panel"
+          className="rounded-lg border border-border bg-card p-1.5 text-muted-foreground shadow-xs hover:bg-muted hover:text-foreground"
+        >
+          <ChevronsRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
       {meta && (
         <div className="space-y-1.5 rounded-2xl border border-border/90 bg-card p-4 text-xs shadow-xs">
           <InfoLine
@@ -851,6 +870,7 @@ export default function SuperInvestorsPage() {
   const activeTab = readTab(searchParams.get("tab"));
   const category = readCategory(searchParams.get("category"));
   const investorId = searchParams.get("investor");
+  const [insightsOpen, setInsightsOpen] = useState(true);
   const [live, setLive] = useState<{
     meta: SuperInvestorMeta;
     refreshing: boolean;
@@ -954,8 +974,10 @@ export default function SuperInvestorsPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-          <div className="min-w-0 lg:col-span-3">
+        <div
+          className={`grid grid-cols-1 gap-6 ${insightsOpen ? "lg:grid-cols-4" : "lg:grid-cols-[minmax(0,1fr)_auto]"}`}
+        >
+          <div className={`min-w-0 ${insightsOpen ? "lg:col-span-3" : ""}`}>
             {investorId ? (
               <SuperInvestorDetail
                 investorId={investorId}
@@ -993,9 +1015,27 @@ export default function SuperInvestorsPage() {
               </>
             )}
           </div>
-          <div className="lg:col-span-1">
-            <InformationSidebar meta={live?.meta ?? null} />
-          </div>
+          {insightsOpen ? (
+            <div className="lg:col-span-1">
+              <InformationSidebar
+                meta={live?.meta ?? null}
+                onMinimize={() => setInsightsOpen(false)}
+              />
+            </div>
+          ) : (
+            <div>
+              <button
+                type="button"
+                onClick={() => setInsightsOpen(true)}
+                title="Show portfolio insights"
+                aria-label="Show portfolio insights panel"
+                className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-border/90 bg-card p-3 text-xs font-bold text-muted-foreground shadow-xs hover:bg-muted hover:text-foreground lg:sticky lg:top-4 lg:w-auto lg:p-2.5"
+              >
+                <ChevronsLeft className="h-4 w-4" aria-hidden="true" />
+                <span className="lg:hidden">Show insights</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
