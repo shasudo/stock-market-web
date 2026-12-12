@@ -9,6 +9,31 @@ export interface Favorites {
 
 export const EMPTY_FAVORITES: Favorites = { tools: [], products: [] };
 
+/** TradingView's out-of-the-box starred tools. */
+export const DEFAULT_FAVORITE_TOOLS: readonly DrawingType[] = [
+  "trend",
+  "info",
+  "angle",
+  "hline",
+  "hray",
+  "vline",
+  "channel",
+];
+
+export const DEFAULT_FAVORITES: Favorites = {
+  tools: [...DEFAULT_FAVORITE_TOOLS],
+  products: [],
+};
+
+/** True once the user has ever saved favourites (even an empty set). */
+export function hasStoredFavorites(): boolean {
+  try {
+    return window.localStorage.getItem(SYNC_KEYS.favorites) !== null;
+  } catch {
+    return false;
+  }
+}
+
 const KNOWN_TOOLS = new Set<string>(TOOL_DEFINITIONS.map((tool) => tool.type));
 const MAX_FAVORITES = 40;
 

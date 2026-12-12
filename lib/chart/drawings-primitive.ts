@@ -91,7 +91,14 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
   public getGeometry(): Geometry | null {
     const chart = this.chart;
     if (!chart) return null;
-    const size = chart.paneSize();
+    let size;
+    try {
+      // Throws until the first layout pass; there is no geometry yet then.
+      size = chart.paneSize();
+    } catch {
+      return null;
+    }
+    if (!size) return null;
     return this.createGeometry(size.width, size.height);
   }
 

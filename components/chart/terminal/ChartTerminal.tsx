@@ -122,6 +122,8 @@ import PriceScaleMenu from "./PriceScaleMenu";
 import FavoritesBar from "./FavoritesBar";
 import RightRail from "./RightRail";
 import {
+  DEFAULT_FAVORITES,
+  hasStoredFavorites,
   loadFavorites,
   saveFavorites,
   toggleIn,
@@ -312,6 +314,10 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
   const [tool, setTool] = useState<DrawingType | null>(null);
   const [emoji, setEmoji] = useState("🔥");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectionAnchor, setSelectionAnchor] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
   const [hides, setHides] = useState<HideState>({
     drawings: false,
     indicators: false,
@@ -326,7 +332,9 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
   const [favorites, setFavorites] = useState<Favorites>(() =>
     typeof window === "undefined"
       ? { tools: [], products: [] }
-      : loadFavorites(),
+      : hasStoredFavorites()
+        ? loadFavorites()
+        : DEFAULT_FAVORITES,
   );
   const updateFavorites = useCallback((next: Favorites) => {
     setFavorites(next);
@@ -336,7 +344,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
     color: string;
     width: number;
     dash: DashStyle;
-  }>({ color: "#2962FF", width: 2, dash: "solid" });
+  }>({ color: "#2962FF", width: 1, dash: "solid" });
 
   const [searchMode, setSearchMode] = useState<"symbol" | "compare" | null>(
     null,
@@ -1879,6 +1887,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
               onCopyDrawing={copyDrawing}
               onPasteDrawing={() => pasteDrawingAt(null)}
               onRatioCapture={(pricePerBar) => patchDisplay({ pricePerBar })}
+              onSelectionAnchor={setSelectionAnchor}
               onToolDone={() => {
                 if (!settings.keepDrawing) setTool(null);
               }}
@@ -2141,7 +2150,14 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
               }
             />
 
-            <div className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2">
+            <div
+              className="pointer-events-none absolute z-20"
+              style={
+                selectedDrawing && selectionAnchor
+                  ? { left: selectionAnchor.x, top: selectionAnchor.y }
+                  : { left: "50%", top: 8, transform: "translateX(-50%)" }
+              }
+            >
               {showPropsBar ? (
                 <DrawingPropsBar
                   drawing={selectedDrawing}
@@ -2153,21 +2169,6 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
                   onToggleLock={toggleSelectedLock}
                   onOpenSettings={() => setDrawingSettingsOpen(true)}
                   onOpenObjectTree={() => setObjectTreeOpen(true)}
-                  onCreateAlert={(price, drawing) =>
-                    setAlertDialog({
-                      price,
-                      drawing,
-                      linePrice:
-                        drawing &&
-                        supportsTrendlineAlert(drawing.type) &&
-                        drawing.points.length > 0
-                          ? trendLinePriceAt(
-                              drawing.points,
-                              Math.floor(Date.now() / 1000),
-                            )
-                          : null,
-                    })
-                  }
                   moreMenu={(close) =>
                     selectedDrawing ? (
                       <DrawingMoreMenu

@@ -2,6 +2,7 @@
 
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -185,6 +186,8 @@ export interface TerminalChartProps {
   readonly onPasteDrawing: () => void;
   /** Report the live price-per-bar so the ratio lock can show its value. */
   readonly onRatioCapture: (pricePerBar: number) => void;
+  /** Screen anchor for the floating toolbar, relative to the chart root. */
+  readonly onSelectionAnchor?: (anchor: { x: number; y: number } | null) => void;
 }
 
 /** Visibility unit behind a chart timeframe, presets and custom minutes alike. */
@@ -497,6 +500,53 @@ const TerminalChart = forwardRef<TerminalChartHandle, TerminalChartProps>(
     useEffect(() => {
       propsRef.current = props;
     });
+
+    // Floating-toolbar anchor: report the selected drawing's first point in
+    // chart-root pixels so the bar floats beside it like TradingView.
+    const reportSelectionAnchor = useCallback(() => {
+      const current = propsRef.current;
+      const found = current.selectedId
+        ? current.drawings.find((entry) => entry.id === current.selectedId)
+        : undefined;
+      const first = found?.points[0];
+      const second = found?.points[1];
+      const geometry = primitiveRef.current.getGeometry();
+      const container = containerRef.current;
+      if (!found || !first || !geometry || !container) {
+        current.onSelectionAnchor?.(null);
+        return;
+      }
+      const middle =
+        second !== undefined
+          ? { t: (first.t + second.t) / 2, p: (first.p + second.p) / 2 }
+          : first;
+      const xy = geometry.toXY(middle);
+      if (!xy) {
+        current.onSelectionAnchor?.(null);
+        return;
+      }
+      const rect = container.getBoundingClientRect();
+      current.onSelectionAnchor?.({
+        x: Math.min(Math.max(xy.x, 8), Math.max(rect.width - 400, 8)),
+        y: Math.max(xy.y - 64, 8),
+      });
+    }, []);
+
+    useEffect(() => {
+      reportSelectionAnchor();
+    }, [props.selectedId, props.drawings, reportSelectionAnchor]);
+
+    useEffect(() => {
+      const chart = chartRef.current;
+      if (!chart) return;
+      const notify = (): void => {
+        reportSelectionAnchor();
+      };
+      chart.timeScale().subscribeVisibleLogicalRangeChange(notify);
+      return () => {
+        chart.timeScale().unsubscribeVisibleLogicalRangeChange(notify);
+      };
+    }, [props.chartKey, props.candles, reportSelectionAnchor]);
 
     useImperativeHandle(ref, () => ({
       screenshot: () => chartRef.current?.takeScreenshot(true, false) ?? null,

@@ -19,6 +19,7 @@ import {
   type VisibilityUnit,
 } from "@/lib/chart/drawings";
 import type { ChartTimeframe } from "@/lib/market/chart-candles";
+import { Menu } from "./ui";
 import { TIMEFRAME_OPTIONS } from "./TopToolbar";
 
 interface DrawingSettingsDialogProps {
@@ -268,7 +269,7 @@ export default function DrawingSettingsDialog({
   const [points, setPoints] = useState<PointDraft[]>(() =>
     drawing.points.map((point) => ({
       time: toInputValue(point.t),
-      price: String(point.p),
+      price: String(Math.round(point.p * 100) / 100),
     })),
   );
   const [ranges, setRanges] = useState(() =>
@@ -425,7 +426,7 @@ export default function DrawingSettingsDialog({
         role="dialog"
         aria-modal="true"
         aria-label={`${getToolDefinition(drawing.type).label} settings`}
-        className="flex max-h-[84vh] w-full max-w-xl flex-col overflow-hidden rounded-xl bg-card shadow-2xl"
+        className="flex max-h-[84vh] w-full max-w-[640px] flex-col overflow-hidden rounded-xl bg-card shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <h2 className="flex items-center gap-2 text-[16px] font-bold text-foreground">
@@ -441,10 +442,10 @@ export default function DrawingSettingsDialog({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col">
           <nav
             aria-label="Drawing settings sections"
-            className="w-36 shrink-0 border-r border-border p-2"
+            className="flex shrink-0 gap-5 border-b border-border px-5"
           >
             {SECTIONS.map((entry) => (
               <button
@@ -452,88 +453,73 @@ export default function DrawingSettingsDialog({
                 type="button"
                 onClick={() => setSection(entry.id)}
                 aria-current={section === entry.id}
-                className={`block w-full rounded px-3 py-2 text-left text-[13px] ${
+                className={`relative py-3 text-[13px] ${
                   section === entry.id
-                    ? "bg-muted font-semibold text-foreground"
-                    : "text-muted-foreground hover:bg-muted"
+                    ? "font-semibold text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {entry.label}
+                {section === entry.id && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-0 -bottom-px h-0.5 bg-foreground"
+                  />
+                )}
               </button>
             ))}
           </nav>
           <div className="min-w-0 flex-1 overflow-y-auto px-5 py-4">
             {section === "style" && (
               <div className="flex flex-col gap-4">
-                <div>
-                  <p className="pb-2 text-[13px] text-muted-foreground">
-                    Line colour
-                  </p>
-                  <ColorGrid
-                    value={color}
-                    onPick={setColor}
-                    label="Line colour"
-                  />
-                </div>
                 <div className="flex items-center gap-3">
-                  <span className="w-24 shrink-0 text-[13px] text-muted-foreground">
-                    Opacity
+                  <span className="text-[13px] text-muted-foreground">
+                    Line
                   </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={opacity}
-                    aria-label="Line opacity"
-                    onChange={(event) =>
-                      setOpacity(Number(event.target.value))
-                    }
-                    className="flex-1 accent-[#2962FF]"
-                  />
-                  <span className="w-12 shrink-0 text-right text-[13px] text-foreground">
-                    {opacity}%
-                  </span>
-                </div>
-                <div>
-                  <p className="pb-2 text-[13px] text-muted-foreground">
-                    Text colour
-                  </p>
-                  <ColorGrid
-                    value={textColor}
-                    onPick={setTextColor}
-                    label="Text colour"
-                  />
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="w-24 shrink-0 text-[13px] text-muted-foreground">
-                    Width
-                  </span>
-                  <div className="flex gap-1">
-                    {[1, 2, 3, 4].map((option) => (
+                  <Menu
+                    trigger={({ toggle }) => (
                       <button
-                        key={option}
                         type="button"
-                        aria-label={`Line width ${option}px`}
-                        aria-pressed={width === option}
-                        onClick={() => setWidth(option)}
-                        className={`flex h-7 w-9 items-center justify-center gap-1 rounded hover:bg-muted ${
-                          width === option ? "bg-primary/10" : ""
-                        }`}
-                      >
-                        <span
-                          aria-hidden
-                          className="block w-3 rounded bg-foreground"
-                          style={{ height: option }}
+                        title="Line colour"
+                        aria-label="Line colour"
+                        onClick={toggle}
+                        className="h-7 w-9 rounded border border-border"
+                        style={{ backgroundColor: color }}
+                      />
+                    )}
+                  >
+                    {(close) => (
+                      <div className="w-max p-2">
+                        <ColorGrid
+                          value={color}
+                          onPick={(next) => {
+                            setColor(next);
+                            close();
+                          }}
+                          label="Line colour"
                         />
-                        {option}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="w-24 shrink-0 text-[13px] text-muted-foreground">
-                    Style
-                  </span>
+                        <div className="flex items-center gap-2 px-1 pt-2">
+                          <span className="text-[11px] text-muted-foreground">
+                            Opacity
+                          </span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={opacity}
+                            aria-label="Line opacity"
+                            onChange={(event) =>
+                              setOpacity(Number(event.target.value))
+                            }
+                            className="w-28 accent-[#2962FF]"
+                          />
+                          <span className="w-9 shrink-0 text-right text-[11px] text-foreground">
+                            {opacity}%
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </Menu>
                   <select
                     aria-label="Line style"
                     value={dash}
@@ -542,9 +528,9 @@ export default function DrawingSettingsDialog({
                     }
                     className="rounded border border-border bg-card px-2 py-1.5 text-[13px] outline-none focus:border-primary"
                   >
-                    <option value="solid">Solid</option>
-                    <option value="dashed">Dashed</option>
-                    <option value="dotted">Dotted</option>
+                    <option value="solid">Line</option>
+                    <option value="dashed">Dashed line</option>
+                    <option value="dotted">Dotted line</option>
                   </select>
                 </div>
                 {isLineTool && (
@@ -644,17 +630,32 @@ export default function DrawingSettingsDialog({
                       onChange={setShowText}
                       label="Text"
                     />
-                    <div>
-                      <p className="pb-2 text-[13px] text-muted-foreground">
-                        Text colour
-                      </p>
-                      <ColorGrid
-                        value={textColor}
-                        onPick={setTextColor}
-                        label="Text colour"
-                      />
-                    </div>
                     <div className="flex items-center gap-2">
+                      <Menu
+                        trigger={({ toggle }) => (
+                          <button
+                            type="button"
+                            title="Text colour"
+                            aria-label="Text colour"
+                            onClick={toggle}
+                            className="h-8 w-8 rounded border border-border"
+                            style={{ backgroundColor: textColor }}
+                          />
+                        )}
+                      >
+                        {(close) => (
+                          <div className="w-max p-2">
+                            <ColorGrid
+                              value={textColor}
+                              onPick={(next) => {
+                                setTextColor(next);
+                                close();
+                              }}
+                              label="Text colour"
+                            />
+                          </div>
+                        )}
+                      </Menu>
                       <select
                         aria-label="Font size"
                         value={fontSize}

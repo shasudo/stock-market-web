@@ -281,10 +281,8 @@ export default function DrawingToolbar(props: DrawingToolbarProps) {
           aria-pressed={favorite}
           title={favorite ? "Remove from favorites" : "Add to favorites"}
           onClick={() => onToggleFavorite(definition.type)}
-          className={`mr-3 shrink-0 rounded p-1 text-muted-foreground hover:bg-muted ${
-            favorite
-              ? "opacity-100"
-              : "opacity-0 focus:opacity-100 group-hover/row:opacity-100"
+          className={`mr-3 shrink-0 rounded p-1 hover:bg-muted ${
+            favorite ? "text-warning" : "text-muted-foreground"
           }`}
         >
           <Star
