@@ -1239,35 +1239,95 @@ export function getToolDefinition(type: DrawingType): ToolDefinition {
 }
 
 /**
- * TradingView's colour picker rows: monochrome first, then the hue spectrum.
- * The floating bar, the settings dialogs and the text popups all share it.
+ * TradingView's colour picker: one monochrome fade row, then four tonal rows
+ * per hue column (light tint, soft, vivid, deep). The floating bar, the
+ * settings dialogs and the text popups all share it, ten swatches a row.
  */
 export const DRAWING_COLORS: readonly string[] = [
   "#FFFFFF",
-  "#E9E9E9",
-  "#D4D4D4",
-  "#B0B0B0",
-  "#8A8A8A",
-  "#6B6B6B",
-  "#3D3D3D",
+  "#F0F0F0",
+  "#D9D9D9",
+  "#BFBFBF",
+  "#A0A0A0",
+  "#7D7D7D",
+  "#5A5A5A",
+  "#3A3A3A",
+  "#1E1E1E",
   "#000000",
+  "#FFC9CE",
+  "#FFD9BE",
+  "#FFE9BE",
+  "#FFF6BE",
+  "#E9F7BE",
+  "#C2EBC5",
+  "#BDE9E6",
+  "#C4DDFF",
+  "#D3C9FF",
+  "#FFD6E8",
+  "#FF7580",
+  "#FFB37E",
+  "#FFD47E",
+  "#FFEC7E",
+  "#D5EC8A",
+  "#8EDB96",
+  "#7FD8D3",
+  "#7FB5FF",
+  "#A68CFF",
+  "#FF9EC6",
   "#F23645",
-  "#FF5C39",
-  "#FF8A00",
-  "#FFB800",
-  "#FFE600",
-  "#A8D800",
-  "#00B337",
-  "#089981",
-  "#00BCD4",
-  "#00A2FF",
+  "#F57C00",
+  "#E8A100",
+  "#D9C400",
+  "#8FC31F",
+  "#22A06B",
+  "#00A8C6",
   "#2962FF",
-  "#4E6BFF",
-  "#7E57C2",
-  "#9D37EE",
+  "#6A5CFF",
   "#E91E63",
-  "#FF5CA8",
+  "#8E1B32",
+  "#8A4A00",
+  "#7A5A00",
+  "#6E6200",
+  "#4E6B12",
+  "#0B5C43",
+  "#00596E",
+  "#1A3FA0",
+  "#3D2FA0",
+  "#7A1450",
 ];
+
+const CUSTOM_COLORS_KEY = "chart:terminal:custom-colors:v1";
+const MAX_CUSTOM_COLORS = 8;
+
+/** Recently picked custom colours (the square tiles above Opacity). */
+export function loadCustomColors(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_COLORS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((entry): entry is string => typeof entry === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Remember a custom colour, most recent first. */
+export function saveCustomColor(color: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const next = [
+      color,
+      ...loadCustomColors().filter(
+        (entry) => entry.toLowerCase() !== color.toLowerCase(),
+      ),
+    ].slice(0, MAX_CUSTOM_COLORS);
+    window.localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(next));
+  } catch {
+    // Custom colours are a convenience; ignore storage failures.
+  }
+}
 
 export const FIB_LEVELS: readonly { value: number; color: string }[] = [
   { value: 0, color: "#787B86" },
