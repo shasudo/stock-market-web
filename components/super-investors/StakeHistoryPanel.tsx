@@ -243,12 +243,15 @@ export function StakeHistoryPanel({
           <table className="w-full border-separate border-spacing-0 text-left text-xs">
             <thead className="sticky top-0 z-20">
               <tr>
+                <th className="sticky left-0 z-30 w-12 min-w-12 border-b border-border bg-muted px-2 py-2.5 text-right text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  S.No
+                </th>
                 <SortableTh
                   label="Company"
                   sortKey="company"
                   sort={sort}
                   onSort={onSort}
-                  className="sticky left-0 z-30 min-w-[180px] border-b border-border bg-muted px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                  className="sticky left-12 z-30 min-w-[180px] border-b border-border bg-muted px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
                 />
                 {quarters.map((quarter) => {
                   const label = quarterLabel(quarter.asOfDate);
@@ -275,19 +278,22 @@ export function StakeHistoryPanel({
               {rows.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={quarters.length + 1}
+                    colSpan={quarters.length + 2}
                     className="px-4 py-12 text-center text-xs text-muted-foreground"
                   >
                     No companies match this filter.
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
+                rows.map((row, index) => (
                   <tr
                     key={row.symbol}
                     className={`group ${row.held ? "" : "opacity-60"}`}
                   >
-                    <td className="sticky left-0 z-10 border-b border-border/70 bg-card px-3.5 py-2 group-hover:bg-muted">
+                    <td className="sticky left-0 z-10 border-b border-border/70 bg-card px-2 py-2 text-right font-mono text-muted-foreground num-font group-hover:bg-muted">
+                      {index + 1}
+                    </td>
+                    <td className="sticky left-12 z-10 border-b border-border/70 bg-card px-3.5 py-2 group-hover:bg-muted">
                       <Link
                         href={`/stock/${encodeURIComponent(row.symbol)}`}
                         className="block max-w-[220px] truncate font-bold text-foreground hover:text-primary hover:underline"

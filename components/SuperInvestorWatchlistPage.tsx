@@ -81,11 +81,14 @@ export default function SuperInvestorWatchlistPage() {
       ) : (
         <div className="overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs">
           <ul className="divide-y divide-border">
-            {follows.map((follow) => {
+            {follows.map((follow, index) => {
               const slug = investorSlug(follow.investorKey);
               return (
                 <li key={follow.id}>
                   <div className="flex items-center gap-3 px-4 py-3">
+                    <span className="w-7 shrink-0 text-right font-mono text-xs text-muted-foreground num-font">
+                      {index + 1}
+                    </span>
                     <Link
                       href={`/market-data/super-investors?investor=${encodeURIComponent(slug)}`}
                       className="flex min-w-0 flex-1 items-center gap-3"

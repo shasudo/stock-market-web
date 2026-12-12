@@ -1,5 +1,6 @@
 import type { PriceFormat } from "lightweight-charts";
 import type { ChartCandle, ChartTimeframe } from "@/lib/market/chart-candles";
+import { isChartTimeframe } from "@/lib/market/chart-candles";
 
 /**
  * Chart appearance preferences behind the terminal Settings dialog. Every
@@ -71,6 +72,7 @@ export interface ChartDisplaySettings {
   readonly axisFontSize: number;
   readonly axisLineColor: string;
   readonly navButtons: ButtonVisibility;
+  readonly favoriteTimeframes: readonly ChartTimeframe[];
   readonly paneButtons: boolean;
   readonly marginTop: number;
   readonly marginBottom: number;
@@ -133,6 +135,7 @@ export const DEFAULT_DISPLAY_SETTINGS: ChartDisplaySettings = {
   axisFontSize: 12,
   axisLineColor: "#E0E3EB",
   navButtons: "hover",
+  favoriteTimeframes: [],
   paneButtons: true,
   marginTop: 8,
   marginBottom: 22,
@@ -196,6 +199,23 @@ function color(value: unknown, fallback: string): string {
 
 function flag(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
+}
+
+function favoriteTimeframes(
+  value: unknown,
+  fallback: readonly ChartTimeframe[],
+): readonly ChartTimeframe[] {
+  if (!Array.isArray(value)) return fallback;
+  const seen = new Set<string>();
+  const next: ChartTimeframe[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") continue;
+    if (!isChartTimeframe(entry) || seen.has(entry)) continue;
+    seen.add(entry);
+    next.push(entry);
+    if (next.length >= 8) break;
+  }
+  return next;
 }
 
 function numberIn(
@@ -318,6 +338,10 @@ export function sanitizeDisplaySettings(value: unknown): ChartDisplaySettings {
       input.navButtons,
       ["always", "hover", "hidden"],
       fallback.navButtons,
+    ),
+    favoriteTimeframes: favoriteTimeframes(
+      input.favoriteTimeframes,
+      fallback.favoriteTimeframes,
     ),
     paneButtons: flag(input.paneButtons, fallback.paneButtons),
     marginTop: numberIn(input.marginTop, fallback.marginTop, 0, 40),
