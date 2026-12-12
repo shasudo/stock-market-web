@@ -85,7 +85,7 @@ export default function SuperInvestorWatchlistPage() {
               const slug = investorSlug(follow.investorKey);
               return (
                 <li key={follow.id}>
-                  <div className="flex items-center gap-3 px-4 py-3">
+                  <div className="flex items-center gap-3 px-4 py-2">
                     <span className="w-7 shrink-0 text-right font-mono text-xs text-muted-foreground num-font">
                       {index + 1}
                     </span>

@@ -109,7 +109,7 @@ const TAB_PARAM: Record<Tab, string> = {
 };
 
 const TH =
-  "px-3.5 py-3 text-[11px] font-bold text-muted-foreground uppercase tracking-wider select-none whitespace-nowrap";
+  "px-2.5 py-2 text-[11px] font-bold text-muted-foreground uppercase tracking-wider select-none whitespace-nowrap";
 const ROW =
   "finder-row transition-colors border-b border-border/80 hover:bg-primary/10 even:bg-card odd:bg-muted/50 group";
 
@@ -282,7 +282,7 @@ function InvestorsTable({
               <SortableTh className={TH} label="Holding Value (Live)" sortKey="value" sort={sort} onSort={onSort} align="right" />
               <SortableTh className={TH} label="Day Change" sortKey="dayChange" sort={sort} onSort={onSort} align="right" />
               <SortableTh className={TH} label="QoQ Moves" sortKey="moves" sort={sort} onSort={onSort} align="center" />
-              <SortableTh className={TH} label="Top Performer (3M)" sortKey="topPerformer" sort={sort} onSort={onSort} align="right" />
+              <SortableTh className={`${TH} hidden lg:table-cell`} label="Top Performer (3M)" sortKey="topPerformer" sort={sort} onSort={onSort} align="right" />
               <th className={TH} />
             </tr>
           </thead>
@@ -306,10 +306,10 @@ function InvestorsTable({
                   onClick={() => onOpen(investor.id)}
                   className={`${ROW} cursor-pointer`}
                 >
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono text-muted-foreground num-font">
                     {index + 1}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5">
+                  <td className="whitespace-nowrap px-2.5 py-1.5">
                     <div className="flex items-center gap-3">
                       <InvestorAvatar id={investor.id} name={investor.name} />
                       <div className="font-bold text-foreground transition-colors group-hover:text-primary">
@@ -317,19 +317,19 @@ function InvestorsTable({
                       </div>
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold text-muted-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold text-muted-foreground num-font">
                     {investor.holdingsCount}{" "}
                     {investor.holdingsCount === 1 ? "stock" : "stocks"}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold text-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold text-foreground num-font">
                     {formatCrores(investor.value)}
                   </td>
                   <td
-                    className={`whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold num-font ${toneClass(investor.dayChangePct)}`}
+                    className={`whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold num-font ${toneClass(investor.dayChangePct)}`}
                   >
                     {formatSignedPercent(investor.dayChangePct)}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-center text-[11px] font-semibold">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-center text-[11px] font-semibold">
                     <span className="text-success">+{investor.newCount}</span>
                     <span className="text-muted-foreground"> new · </span>
                     <span className="text-primary">
@@ -342,7 +342,7 @@ function InvestorsTable({
                     <span className="text-muted-foreground"> · </span>
                     <span className="text-error">×{investor.exitedCount}</span>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
+                  <td className="hidden whitespace-nowrap px-2.5 py-1.5 text-right lg:table-cell">
                     {investor.topPerformer ? (
                       <span className="inline-flex items-center gap-2">
                         <span className="text-[11px] font-semibold text-muted-foreground">
@@ -429,7 +429,7 @@ function KeyChangesTable({
               <SortableTh className={TH} label="Stock" sortKey="stock" sort={sort} onSort={onSort} />
               <SortableTh className={TH} label="Change" sortKey="change" sort={sort} onSort={onSort} align="center" />
               <SortableTh className={TH} label="Stake (prev → now)" sortKey="stake" sort={sort} onSort={onSort} align="right" />
-              <SortableTh className={TH} label="Price" sortKey="price" sort={sort} onSort={onSort} align="right" />
+              <SortableTh className={`${TH} hidden lg:table-cell`} label="Price" sortKey="price" sort={sort} onSort={onSort} align="right" />
               <SortableTh className={TH} label="Holding Value" sortKey="value" sort={sort} onSort={onSort} align="right" />
             </tr>
           </thead>
@@ -451,16 +451,16 @@ function KeyChangesTable({
                   key={`${change.investorId}-${change.symbol}`}
                   className={ROW}
                 >
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono text-muted-foreground num-font">
                     {index + 1}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-xs text-muted-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-xs text-muted-foreground num-font">
                     {formatDate(change.filedAt)}
                     <div className="text-[10px]">
                       as on {formatDate(change.asOfDate)}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5">
+                  <td className="whitespace-nowrap px-2.5 py-1.5">
                     <button
                       onClick={() => onOpen(change.investorId)}
                       className="font-bold text-foreground hover:text-primary hover:underline"
@@ -468,7 +468,7 @@ function KeyChangesTable({
                       {change.investorName}
                     </button>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5">
+                  <td className="whitespace-nowrap px-2.5 py-1.5">
                     <Link
                       href={`/stock/${encodeURIComponent(change.symbol)}`}
                       className="font-semibold text-primary hover:underline"
@@ -476,20 +476,20 @@ function KeyChangesTable({
                       {change.companyName}
                     </Link>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-center">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-center">
                     <span
                       className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-bold ${changeBadgeClass(change.change)}`}
                     >
                       {CHANGE_LABELS[change.change]}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold text-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold text-foreground num-font">
                     {formatPercent(change.previousPercent)} →{" "}
                     {change.change === "exited"
                       ? "<1%"
                       : formatPercent(change.percent)}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono num-font">
+                  <td className="hidden whitespace-nowrap px-2.5 py-1.5 text-right font-mono num-font lg:table-cell">
                     {formatPrice(change.lastPrice)}
                     <div
                       className={`text-[10px] font-bold ${toneClass(change.dayChangePct)}`}
@@ -497,7 +497,7 @@ function KeyChangesTable({
                       {formatSignedPercent(change.dayChangePct)}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold text-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold text-foreground num-font">
                     {change.change === "exited"
                       ? "—"
                       : formatCrores(change.value)}
@@ -557,7 +557,7 @@ function RecentDealsTable({
               <SortableTh className={TH} label="Deal" sortKey="deal" sort={sort} onSort={onSort} align="center" />
               <SortableTh className={TH} label="Quantity" sortKey="quantity" sort={sort} onSort={onSort} align="right" />
               <SortableTh className={TH} label="Deal Price" sortKey="dealPrice" sort={sort} onSort={onSort} align="right" />
-              <SortableTh className={TH} label="Live Price" sortKey="livePrice" sort={sort} onSort={onSort} align="right" />
+              <SortableTh className={`${TH} hidden lg:table-cell`} label="Live Price" sortKey="livePrice" sort={sort} onSort={onSort} align="right" />
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -578,13 +578,13 @@ function RecentDealsTable({
                   key={`${deal.dealType}-${deal.dealDate}-${deal.symbol}-${deal.clientName}-${deal.transactionType}-${deal.quantity}`}
                   className={ROW}
                 >
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono text-muted-foreground num-font">
                     {index + 1}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-xs text-muted-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-xs text-muted-foreground num-font">
                     {formatDate(deal.dealDate)}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5">
+                  <td className="whitespace-nowrap px-2.5 py-1.5">
                     <button
                       onClick={() => onOpen(deal.investorId)}
                       className="font-bold text-foreground hover:text-primary hover:underline"
@@ -597,7 +597,7 @@ function RecentDealsTable({
                       </div>
                     )}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5">
+                  <td className="whitespace-nowrap px-2.5 py-1.5">
                     <Link
                       href={`/stock/${encodeURIComponent(deal.symbol)}`}
                       className="font-semibold text-primary hover:underline"
@@ -605,7 +605,7 @@ function RecentDealsTable({
                       {deal.companyName}
                     </Link>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-center">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-center">
                     <span
                       className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-bold ${
                         deal.transactionType === "BUY"
@@ -616,13 +616,13 @@ function RecentDealsTable({
                       {deal.dealType.toUpperCase()} {deal.transactionType}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold text-muted-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold text-muted-foreground num-font">
                     {formatShares(deal.quantity)}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold text-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold text-foreground num-font">
                     {formatPrice(deal.price)}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono num-font">
+                  <td className="hidden whitespace-nowrap px-2.5 py-1.5 text-right font-mono num-font lg:table-cell">
                     {formatPrice(deal.lastPrice)}
                     <div
                       className={`text-[10px] font-bold ${toneClass(deal.dayChangePct)}`}
@@ -699,10 +699,10 @@ function CommonStocksTable({
             ) : (
               data.stocks.map((stock, index) => (
                 <tr key={stock.symbol} className={ROW}>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-muted-foreground num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono text-muted-foreground num-font">
                     {index + 1}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5">
+                  <td className="whitespace-nowrap px-2.5 py-1.5">
                     <Link
                       href={`/stock/${encodeURIComponent(stock.symbol)}`}
                       className="font-bold text-foreground hover:text-primary hover:underline"
@@ -713,7 +713,7 @@ function CommonStocksTable({
                       {stock.symbol} · {stock.sector}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono num-font">
                     {formatPrice(stock.lastPrice)}
                     <div
                       className={`text-[10px] font-bold ${toneClass(stock.dayChangePct)}`}
@@ -721,15 +721,15 @@ function CommonStocksTable({
                       {formatSignedPercent(stock.dayChangePct)}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-center">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-center">
                     <span className="inline-flex rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
                       {stock.holders.length} Investors
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono font-bold num-font">
+                  <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-mono font-bold num-font">
                     {formatPercent(stock.combinedPercent)}
                   </td>
-                  <td className="px-3.5 py-2.5">
+                  <td className="px-2.5 py-1.5">
                     <div className="flex flex-wrap gap-1.5">
                       {stock.holders.map((holder) => (
                         <button
