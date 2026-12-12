@@ -1813,7 +1813,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
             )}
             {settings.display.navButtons !== "hidden" && (
               <div
-                className={`absolute bottom-9 left-3 z-20 flex flex-row gap-2 ${
+                className={`absolute bottom-9 left-1/2 z-20 flex -translate-x-1/2 flex-row gap-2 ${
                   settings.display.navButtons === "hover"
                     ? "opacity-0 transition-opacity group-hover/chart:opacity-100 focus-within:opacity-100"
                     : ""

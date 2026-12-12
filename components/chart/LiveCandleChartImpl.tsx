@@ -815,7 +815,7 @@ export default function LiveCandleChart({
         <div ref={containerRef} className="absolute inset-0" />
 
         {!loading && !error && !empty && (
-          <div className="absolute bottom-9 left-3 z-10 flex flex-row gap-2">
+          <div className="absolute bottom-9 left-1/2 z-10 flex -translate-x-1/2 flex-row gap-2">
             <button
               type="button"
               aria-label="Zoom out"
