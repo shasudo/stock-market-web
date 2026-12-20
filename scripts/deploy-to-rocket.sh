@@ -6,7 +6,7 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_DIR"
 
-REMOTE_HOST="${REMOTE_HOST:-rocket}"
+REMOTE_HOST="${REMOTE_HOST:-stock}"
 # Relative to the remote $HOME (ssh starts there).
 REMOTE_REPO_PATH="${REMOTE_REPO_PATH:-rocket/apps/stock-market-web}"
 

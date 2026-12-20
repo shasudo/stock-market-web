@@ -9,10 +9,10 @@ import { CircuitBreaker, retry } from "@/lib/resilience";
  * never retries around a block.
  */
 const SHAREHOLDING_MASTER_URL =
-  "https://www.nseindia.com/api/corporate-share-holdings-master";
+  "https://www.nseindia.in/api/corporate-share-holdings-master";
 /** The JSON form of this endpoint stops at 70 rows; the CSV export returns the whole range. */
 const HISTORICAL_DEALS_URL =
-  "https://www.nseindia.com/api/historicalOR/bulk-block-short-deals";
+  "https://www.nseindia.in/api/historicalOR/bulk-block-short-deals";
 const USER_AGENT = "Mozilla/5.0";
 const REQUEST_TIMEOUT_MS = 30_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
