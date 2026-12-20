@@ -136,7 +136,7 @@ export async function fetchShareholdingXbrl(
   url: string,
 ): Promise<string | null> {
   if (
-    !/^https:\/\/nsearchives\.nseindia\.com\/corporate\/xbrl\/[\w.-]+\.xml$/.test(
+    !/^https:\/\/nsearchives\.nseindia\.(?:com|in)\/corporate\/xbrl\/[\w.-]+\.xml$/.test(
       url,
     )
   ) {
