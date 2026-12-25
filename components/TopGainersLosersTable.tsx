@@ -259,7 +259,7 @@ export default function TopGainersLosersTable({
   return (
     <div>
       {/* Category switcher */}
-      <div className="mb-4 overflow-x-auto pb-1">
+      <div className="mb-3 overflow-x-auto pb-1">
         <div className="apple-segmented-group">
           {categoryTabs.map((tab) => {
             const isActive = type === tab.id;
@@ -283,17 +283,17 @@ export default function TopGainersLosersTable({
       </div>
 
       {/* Toolbar header card */}
-      <DsCard className="mb-4 p-4">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <DsCard className="mb-3 p-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-semibold tracking-tight text-foreground">
+              <h1 className="text-lg font-semibold tracking-tight text-foreground">
                 {title}
               </h1>
               <DsBadge tone="blue">{selectedExchange}</DsBadge>
               <DataFreshness lastSyncAt={lastSyncAt} className="text-xs text-muted-foreground" />
             </div>
-            <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-muted-foreground">
+            <p className="mt-0.5 max-w-3xl text-xs leading-relaxed text-muted-foreground">
               {description}
             </p>
           </div>
@@ -320,7 +320,7 @@ export default function TopGainersLosersTable({
               value={search}
               onChange={setSearch}
               placeholder="Search symbol, sector..."
-              className="relative w-56 md:w-64"
+              className="relative w-full sm:w-56"
               matchCount={visibleData.length}
               totalCount={data.length}
             />
@@ -337,26 +337,26 @@ export default function TopGainersLosersTable({
       {/* Table */}
       <DsTableContainer>
         <DsTableScroll>
-          <DsTable>
+          <DsTable compact>
             <DsTableHeader>
               <DsRow>
-                <DsHead align="center">#</DsHead>
-                <DsHead>Symbol / Company</DsHead>
-                <DsHead>Sector</DsHead>
-                <DsHead align="center">Group</DsHead>
-                <DsHead align="center">Band</DsHead>
-                <DsHead align="right">Mkt Cap</DsHead>
-                <DsHead align="right">Prev Close</DsHead>
-                <DsHead align="right">LTP (₹)</DsHead>
-                <DsHead align="right">Change</DsHead>
-                <DsHead align="right">% Change</DsHead>
-                <DsHead align="center">Trend (7D)</DsHead>
+                <DsHead align="center" compact>#</DsHead>
+                <DsHead compact>Symbol / Company</DsHead>
+                <DsHead compact>Sector</DsHead>
+                <DsHead align="center" compact>Group</DsHead>
+                <DsHead align="center" compact>Band</DsHead>
+                <DsHead align="right" compact>Mkt Cap</DsHead>
+                <DsHead align="right" compact>Prev Close</DsHead>
+                <DsHead align="right" compact>LTP (₹)</DsHead>
+                <DsHead align="right" compact>Change</DsHead>
+                <DsHead align="right" compact>% Change</DsHead>
+                <DsHead align="center" compact>Trend (7D)</DsHead>
               </DsRow>
             </DsTableHeader>
             <DsTableBody>
               {visibleData.length === 0 && !unavailableReason ? (
                 <DsRow>
-                  <DsCell colSpan={11} align="center">
+                  <DsCell colSpan={11} align="center" compact>
                     <EmptyState
                       className="py-10"
                       title={
@@ -373,11 +373,11 @@ export default function TopGainersLosersTable({
 
                 return (
                   <DsRow key={stock.id} className="group">
-                    <DsNumCell align="center" className="font-semibold text-muted-foreground">
+                    <DsNumCell align="center" compact className="font-semibold text-muted-foreground">
                       {index + 1}
                     </DsNumCell>
 
-                    <DsCell>
+                    <DsCell compact>
                       <div className="flex items-center justify-between gap-3">
                         <button
                           type="button"
@@ -386,7 +386,7 @@ export default function TopGainersLosersTable({
                           }
                           className="group/link cursor-pointer text-left"
                         >
-                          <span className="block text-[13px] font-semibold text-foreground group-hover/link:text-primary">
+                          <span className="block text-xs font-semibold text-foreground group-hover/link:text-primary">
                             {stock.stockName}
                           </span>
                           <span className="block font-mono text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
@@ -407,20 +407,20 @@ export default function TopGainersLosersTable({
                       </div>
                     </DsCell>
 
-                    <DsCell>
-                      <span className="block text-[13px] font-semibold text-foreground">
+                    <DsCell compact>
+                      <span className="block text-xs font-semibold text-foreground">
                         {stock.sector && stock.sector !== "-" ? stock.sector : "—"}
                       </span>
-                      <span className="block text-[11px] text-muted-foreground">
+                      <span className="block text-[10px] text-muted-foreground">
                         {stock.industry && stock.industry !== "-" ? stock.industry : ""}
                       </span>
                     </DsCell>
 
-                    <DsCell align="center">
+                    <DsCell align="center" compact>
                       <DsBadge>{stock.group || "EQ"}</DsBadge>
                     </DsCell>
 
-                    <DsCell align="center" className="tabular-nums">
+                    <DsCell align="center" compact className="tabular-nums">
                       {stock.priceBand !== undefined ? (
                         <DsBadge>{stock.priceBand}%</DsBadge>
                       ) : (
@@ -428,27 +428,27 @@ export default function TopGainersLosersTable({
                       )}
                     </DsCell>
 
-                    <DsNumCell>{stock.mktCap || "—"}</DsNumCell>
+                    <DsNumCell compact>{stock.mktCap || "—"}</DsNumCell>
 
-                    <DsNumCell className="font-normal text-muted-foreground">
+                    <DsNumCell compact className="font-normal text-muted-foreground">
                       ₹{(stock.preClose ?? stock.price - stock.change).toFixed(2)}
                     </DsNumCell>
 
-                    <DsNumCell className="font-bold">₹{stock.price.toFixed(2)}</DsNumCell>
+                    <DsNumCell compact className="font-bold">₹{stock.price.toFixed(2)}</DsNumCell>
 
-                    <DsNumCell>
+                    <DsNumCell compact>
                       <ChangeText value={stock.change}>
                         {isStockGainer ? "+" : ""}₹{stock.change.toFixed(2)}
                       </ChangeText>
                     </DsNumCell>
 
-                    <DsNumCell>
+                    <DsNumCell compact>
                       <div className="flex items-center justify-end">
                         <ChangePill value={stock.changePercent} />
                       </div>
                     </DsNumCell>
 
-                    <DsCell align="center">
+                    <DsCell align="center" compact>
                       <SparklineChart
                         data={stock.sparklineData}
                         isGainer={isStockGainer}

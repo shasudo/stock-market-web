@@ -24,11 +24,19 @@ export function DsTableScroll({ className, ...props }: React.ComponentProps<"div
   );
 }
 
-export function DsTable({ className, ...props }: React.ComponentProps<"table">) {
+export function DsTable({
+  className,
+  compact = false,
+  ...props
+}: React.ComponentProps<"table"> & { compact?: boolean }) {
   return (
     <table
       data-slot="ds-table"
-      className={cn("w-full border-collapse text-left text-[13px]", className)}
+      className={cn(
+        "w-full border-collapse text-left",
+        compact ? "text-xs" : "text-[13px]",
+        className,
+      )}
       {...props}
     />
   );
@@ -77,14 +85,16 @@ const alignClass: Record<Align, string> = {
 export function DsHead({
   className,
   align = "left",
+  compact = false,
   ...props
-}: React.ComponentProps<"th"> & { align?: Align }) {
+}: React.ComponentProps<"th"> & { align?: Align; compact?: boolean }) {
   return (
     <th
       scope="col"
       data-slot="ds-head"
       className={cn(
-        "whitespace-nowrap px-3.5 py-2.5 align-middle text-[11px] font-semibold uppercase tracking-wider text-muted-foreground select-none",
+        "whitespace-nowrap align-middle font-semibold uppercase tracking-wider text-muted-foreground select-none",
+        compact ? "px-2 py-1.5 text-[10px]" : "px-3.5 py-2.5 text-[11px]",
         alignClass[align],
         className,
       )}
@@ -96,13 +106,15 @@ export function DsHead({
 export function DsCell({
   className,
   align = "left",
+  compact = false,
   ...props
-}: React.ComponentProps<"td"> & { align?: Align }) {
+}: React.ComponentProps<"td"> & { align?: Align; compact?: boolean }) {
   return (
     <td
       data-slot="ds-cell"
       className={cn(
-        "whitespace-nowrap px-3.5 py-2.5 align-middle text-[13px] font-normal text-foreground",
+        "whitespace-nowrap align-middle font-normal text-foreground",
+        compact ? "px-2 py-1 text-xs" : "px-3.5 py-2.5 text-[13px]",
         alignClass[align],
         className,
       )}
@@ -114,13 +126,15 @@ export function DsCell({
 export function DsNumCell({
   className,
   align = "right",
+  compact = false,
   ...props
-}: React.ComponentProps<"td"> & { align?: Align }) {
+}: React.ComponentProps<"td"> & { align?: Align; compact?: boolean }) {
   return (
     <td
       data-slot="ds-num-cell"
       className={cn(
-        "whitespace-nowrap px-3.5 py-2.5 align-middle text-[13px] font-medium tabular-nums",
+        "whitespace-nowrap align-middle font-medium tabular-nums",
+        compact ? "px-2 py-1 text-xs" : "px-3.5 py-2.5 text-[13px]",
         alignClass[align],
         className,
       )}

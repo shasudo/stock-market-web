@@ -8,7 +8,6 @@ import { GainstoxMark } from "@/components/brand/GainstoxMark";
 import toast from "react-hot-toast";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useTheme } from "@/components/ThemeProvider";
-import MarketTicker from "@/components/MarketTicker";
 import { Sidebar } from "./Sidebar";
 
 function ThemeToggle() {
@@ -63,7 +62,6 @@ export default function TerminalShell({ children }: { children: React.ReactNode 
       >
         Skip to main content
       </a>
-      <MarketTicker />
       <header className="sticky top-0 z-40 w-full shrink-0 border-b border-border bg-background/95 backdrop-blur">
         <div className="flex h-14 items-center gap-2 px-3 lg:px-4">
           {isAuthenticated && (

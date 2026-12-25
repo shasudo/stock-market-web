@@ -119,6 +119,28 @@ export function hasActiveFilters(f: FilterState): boolean {
   );
 }
 
+/** Number of individually set filter values, for count badges. */
+export function countActiveFilters(f: FilterState): number {
+  let count =
+    f.sectors.length +
+    f.industries.length +
+    f.marketCaps.length +
+    f.priceBands.length +
+    f.series.length;
+  for (const value of [
+    f.priceMin,
+    f.priceMax,
+    f.changeMin,
+    f.changeMax,
+    f.volumeMin,
+    f.marketCapMin,
+    f.marketCapMax,
+  ]) {
+    if (value) count += 1;
+  }
+  return count;
+}
+
 function countActive(f: FilterState): number {
   let n = 0;
   if (f.sectors.length) n++;

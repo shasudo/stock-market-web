@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   Suspense,
+  type ReactNode,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -16,6 +17,7 @@ import {
   CalendarCheck,
   CalendarDays,
   CalendarRange,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -40,8 +42,10 @@ import FilterPanel, {
   type AddColumnSelection,
   type FilterState,
   type FilterOptions,
+  countActiveFilters,
   emptyFilters,
   emptyFilterOptions,
+  hasActiveFilters,
   normalizeFilterState,
 } from "@/components/FilterPanel";
 import { usePersistedSettings } from "@/lib/hooks/usePersistedSettings";
@@ -1260,6 +1264,68 @@ const SummaryHeaderFilter = ({
     </span>
   );
 };
+
+function FilterDisclosure({
+  vgs,
+  open,
+  onToggle,
+  activeCount,
+  onReset,
+  children,
+}: {
+  vgs: boolean;
+  open: boolean;
+  onToggle: () => void;
+  activeCount: number;
+  onReset: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={
+        vgs
+          ? "mb-3 rounded-xl border border-border bg-card"
+          : "mb-3 rounded-md border border-border bg-card"
+      }
+    >
+      <div className="flex items-center gap-2 px-3 py-1">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          className="flex min-h-[32px] flex-1 items-center gap-2 text-left"
+        >
+          <ListFilter
+            className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span className="text-xs font-bold text-foreground">Filters</span>
+          {activeCount > 0 && (
+            <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-px text-[10px] font-bold text-primary">
+              {activeCount}
+            </span>
+          )}
+          <ChevronDown
+            className={`ml-auto h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+        {activeCount > 0 && (
+          <button
+            type="button"
+            onClick={onReset}
+            className="shrink-0 text-[11px] font-semibold text-error hover:underline"
+          >
+            Reset
+          </button>
+        )}
+      </div>
+      {open && (
+        <div className="border-t border-border px-3 py-2">{children}</div>
+      )}
+    </div>
+  );
+}
 
 const StockTable = ({
   data,
@@ -3144,6 +3210,24 @@ function MarketPageContent({
         ? "BSE"
         : "BOTH";
 
+  const resetFilters = () => {
+    setFilters(emptyFilters);
+    setDebouncedFilters(emptyFilters);
+    setCurrentPage(1);
+  };
+
+  // Filters stay collapsed until needed: auto-open once when restored or
+  // picked filters exist, then the toggle owns it.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersAutoOpened = useRef(false);
+  const activeFilterCount = countActiveFilters(filters);
+  useEffect(() => {
+    if (!filtersAutoOpened.current && hasActiveFilters(filters)) {
+      filtersAutoOpened.current = true;
+      setFiltersOpen(true);
+    }
+  }, [filters]);
+
   const filterPanel = (
     <FilterPanel
       filters={filters}
@@ -3152,11 +3236,7 @@ function MarketPageContent({
         setFilters(f);
         setCurrentPage(1);
       }}
-      onReset={() => {
-        setFilters(emptyFilters);
-        setDebouncedFilters(emptyFilters);
-        setCurrentPage(1);
-      }}
+      onReset={resetFilters}
       hiddenColumns={hiddenColumns}
       onHiddenColumnsChange={setHiddenColumns}
       toggleableColumns={activeToggleableColumns}
@@ -4039,16 +4119,15 @@ function MarketPageContent({
         </div>
 
         {}
-        {vgs ? (
-          <div className="mb-3 rounded-xl border border-border bg-card px-3 py-2">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider pb-1">
-              Advanced Filters
-            </p>
-            {filterPanel}
-          </div>
-        ) : (
-          filterPanel
-        )}
+        <FilterDisclosure
+          vgs={vgs}
+          open={filtersOpen}
+          onToggle={() => setFiltersOpen((prev) => !prev)}
+          activeCount={activeFilterCount}
+          onReset={resetFilters}
+        >
+          {filterPanel}
+        </FilterDisclosure>
 
         {patternView && (
           <PatternCompaniesDialog
