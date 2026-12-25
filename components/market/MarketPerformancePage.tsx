@@ -1722,7 +1722,7 @@ function MarketPageContent({
   const searchParams = useSearchParams();
 
   const viewParam = searchParams.get("view") as ViewType | null;
-  const currentView: ViewType =
+  const rawView: ViewType =
     viewParam === "gainers" ||
     viewParam === "losers" ||
     viewParam === "unchanged"
@@ -1787,6 +1787,33 @@ function MarketPageContent({
     },
     [updateSettings],
   );
+
+  // The 52-week and all-time tabs offer only the High/Low pair, so any other
+  // view from the URL falls back to the High side and a button stays active.
+  const isPairTab = activeTab === "52weeks" || activeTab === "all_time";
+  const currentView: ViewType =
+    isPairTab && rawView !== "gainers" && rawView !== "losers"
+      ? "gainers"
+      : rawView;
+
+  // Display names for the view switcher. On the pair tabs the buttons read as
+  // period High/Low while filtering the day's movers, like every other tab.
+  const viewLabel = (view: ViewType): string => {
+    if (view === "gainers")
+      return activeTab === "52weeks"
+        ? "52 Week High"
+        : activeTab === "all_time"
+          ? "All Time High"
+          : "Gainers";
+    if (view === "losers")
+      return activeTab === "52weeks"
+        ? "52 Week Low"
+        : activeTab === "all_time"
+          ? "All Time Low"
+          : "Losers";
+    if (view === "unchanged") return "Unchanged";
+    return "All";
+  };
 
   const activeTabSettings: MarketTabSettings =
     settings.tabs[activeTab] ?? defaultMarketTabSettings;
@@ -2937,7 +2964,7 @@ function MarketPageContent({
 
     const csvLines: string[] = [];
     csvLines.push(
-      `Market Data - ${periodLabel} - ${selectedExchange} - ${currentView}`,
+      `Market Data - ${periodLabel} - ${selectedExchange} - ${currentView === "all" ? "All Stocks" : viewLabel(currentView)}`,
     );
     csvLines.push(`Generated on: ${new Date().toLocaleString()}`);
     csvLines.push(
@@ -4052,94 +4079,128 @@ function MarketPageContent({
           <>
             {/* View Tabs */}
             {vgs ? (
-              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden mb-4">
-                <button
-                  onClick={() => handleViewChange("all")}
-                  aria-pressed={currentView === "all"}
-                  className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
-                    currentView === "all"
-                      ? "bg-primary text-primary-foreground shadow-xs"
-                      : "text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  All ({totalStocksCount})
-                </button>
+              <div
+                className={
+                  isPairTab
+                    ? "grid grid-cols-2 divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden mb-4"
+                    : "grid grid-cols-2 sm:grid-cols-4 divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden mb-4"
+                }
+              >
+                {!isPairTab && (
+                  <button
+                    onClick={() => handleViewChange("all")}
+                    aria-pressed={currentView === "all"}
+                    className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
+                      currentView === "all"
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    All ({totalStocksCount})
+                  </button>
+                )}
                 <button
                   onClick={() => handleViewChange("gainers")}
                   aria-pressed={currentView === "gainers"}
+                  title={
+                    isPairTab
+                      ? "Stocks up on the day, ranked by period change"
+                      : undefined
+                  }
                   className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
                     currentView === "gainers"
                       ? "bg-success dark:bg-emerald-400 text-white dark:text-zinc-950 shadow-xs"
                       : "text-success dark:text-emerald-300 hover:bg-success/10 dark:bg-emerald-400/10"
                   }`}
                 >
-                  Gainers ({activeDisplayCounts.gainers})
+                  {viewLabel("gainers")} ({activeDisplayCounts.gainers})
                 </button>
                 <button
                   onClick={() => handleViewChange("losers")}
                   aria-pressed={currentView === "losers"}
+                  title={
+                    isPairTab
+                      ? "Stocks down on the day, ranked by period change"
+                      : undefined
+                  }
                   className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
                     currentView === "losers"
                       ? "bg-error dark:bg-rose-400 text-white dark:text-zinc-950 shadow-xs"
                       : "text-error dark:text-rose-300 hover:bg-error/10 dark:bg-rose-400/10"
                   }`}
                 >
-                  Losers ({activeDisplayCounts.losers})
+                  {viewLabel("losers")} ({activeDisplayCounts.losers})
                 </button>
-                <button
-                  onClick={() => handleViewChange("unchanged")}
-                  aria-pressed={currentView === "unchanged"}
-                  className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
-                    currentView === "unchanged"
-                      ? "bg-muted-foreground dark:bg-zinc-400 text-white dark:text-zinc-950 shadow-xs"
-                      : "text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  Unchanged ({activeDisplayCounts.unchanged})
-                </button>
+                {!isPairTab && (
+                  <button
+                    onClick={() => handleViewChange("unchanged")}
+                    aria-pressed={currentView === "unchanged"}
+                    className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
+                      currentView === "unchanged"
+                        ? "bg-muted-foreground dark:bg-zinc-400 text-white dark:text-zinc-950 shadow-xs"
+                        : "text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    Unchanged ({activeDisplayCounts.unchanged})
+                  </button>
+                )}
               </div>
             ) : (
               <div className="flex border-b border-black dark:border-border mb-4">
-                <button
-                  onClick={() => handleViewChange("all")}
-                  className={`flex-1 text-center py-2 font-bold border-r border-black dark:border-border ${
-                    currentView === "all"
-                      ? "text-foreground bg-muted"
-                      : "text-muted-foreground bg-muted"
-                  }`}
-                >
-                  All ({totalStocksCount})
-                </button>
+                {!isPairTab && (
+                  <button
+                    onClick={() => handleViewChange("all")}
+                    className={`flex-1 text-center py-2 font-bold border-r border-black dark:border-border ${
+                      currentView === "all"
+                        ? "text-foreground bg-muted"
+                        : "text-muted-foreground bg-muted"
+                    }`}
+                  >
+                    All ({totalStocksCount})
+                  </button>
+                )}
                 <button
                   onClick={() => handleViewChange("gainers")}
+                  title={
+                    isPairTab
+                      ? "Stocks up on the day, ranked by period change"
+                      : undefined
+                  }
                   className={`flex-1 text-center py-2 font-bold border-r border-black dark:border-border ${
                     currentView === "gainers"
                       ? "text-success dark:text-emerald-400 bg-success/10 dark:bg-emerald-400/10"
                       : "text-muted-foreground bg-muted"
                   }`}
                 >
-                  Gainers ({activeDisplayCounts.gainers})
+                  {viewLabel("gainers")} ({activeDisplayCounts.gainers})
                 </button>
                 <button
                   onClick={() => handleViewChange("losers")}
+                  title={
+                    isPairTab
+                      ? "Stocks down on the day, ranked by period change"
+                      : undefined
+                  }
                   className={`flex-1 text-center py-2 font-bold border-r border-black dark:border-border ${
                     currentView === "losers"
                       ? "text-error dark:text-rose-400 bg-error/10 dark:bg-rose-400/10"
                       : "text-muted-foreground bg-muted"
                   }`}
                 >
-                  Losers ({activeDisplayCounts.losers})
+                  {viewLabel("losers")} ({activeDisplayCounts.losers})
                 </button>
-                <button
-                  onClick={() => handleViewChange("unchanged")}
-                  className={`flex-1 text-center py-2 font-bold ${
-                    currentView === "unchanged"
-                      ? "text-foreground bg-muted"
-                      : "text-muted-foreground bg-muted"
-                  }`}
-                >
-                  Unchanged ({activeDisplayCounts.unchanged})
-                </button>
+                {!isPairTab && (
+                  <button
+                    onClick={() => handleViewChange("unchanged")}
+                    className={`flex-1 text-center py-2 font-bold ${
+                      currentView === "unchanged"
+                        ? "text-foreground bg-muted"
+                        : "text-muted-foreground bg-muted"
+                    }`}
+                  >
+                    Unchanged ({activeDisplayCounts.unchanged})
+                  </button>
+                )}
               </div>
             )}
 
@@ -4293,13 +4354,7 @@ function MarketPageContent({
                 baseColumns={activeBaseColumns}
                 columns={currentColumns}
                 title={
-                  currentView === "gainers"
-                    ? "Gainers"
-                    : currentView === "losers"
-                      ? "Losers"
-                      : currentView === "unchanged"
-                        ? "Unchanged"
-                        : "All Stocks"
+                  currentView === "all" ? "All Stocks" : viewLabel(currentView)
                 }
                 pagination={pagination}
                 onPageChange={handlePageChange}
