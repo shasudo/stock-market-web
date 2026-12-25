@@ -210,8 +210,8 @@ const columnsByPeriod: Record<TimePeriod | SubTab, string[]> = {
     "% 10 YTD Chag",
     "% Cust Date Chag",
   ],
-  "52weeks": ["% 52W Chag", "% Cust Date Chag"],
-  all_time: ["% ATH&L Chag", "% Cust Date Chag"],
+  "52weeks": ["% 52W Chag"],
+  all_time: ["% ATH&L Chag"],
 };
 
 const todayBaseColumns = [
@@ -2056,7 +2056,7 @@ function MarketPageContent({
   const marketRequestControllerRef = useRef<AbortController | null>(null);
 
   const hitFilter: HitFilter = hitByTab[activeTab] ?? "all";
-  const showHitControl = activeTab === "52weeks";
+  const showHitControl = false;
   const hitReferenceIso =
     activeTab === "custom" ? customEndDate || customDate || "" : "";
   const hitSessionLabel =
