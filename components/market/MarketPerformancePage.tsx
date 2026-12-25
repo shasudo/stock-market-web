@@ -38,6 +38,11 @@ import { DayPicker, type DateRange } from "react-day-picker";
 import { PageHeader } from "@/components/ds";
 import { SearchInput } from "@/components/common/SearchInput";
 import { describeSyncFreshness } from "@/lib/utils";
+import {
+  resolvePairView,
+  type PairTabId,
+  type PairViewId,
+} from "@/lib/market/pair-views";
 import FilterPanel, {
   type AddColumnSelection,
   type FilterState,
@@ -141,7 +146,7 @@ const EXCHANGE_OPTIONS = [
 ] as const;
 
 type Exchange = (typeof EXCHANGE_OPTIONS)[number]["id"];
-type ViewType = "all" | "gainers" | "losers" | "unchanged";
+type ViewType = "all" | "gainers" | "losers" | "unchanged" | "hitHigh" | "hitLow";
 
 const isExchange = (value: string): value is Exchange =>
   EXCHANGE_OPTIONS.some((option) => option.id === value);
@@ -1796,7 +1801,9 @@ function MarketPageContent({
   const rawView: ViewType =
     viewParam === "gainers" ||
     viewParam === "losers" ||
-    viewParam === "unchanged"
+    viewParam === "unchanged" ||
+    viewParam === "hitHigh" ||
+    viewParam === "hitLow"
       ? viewParam
       : "all";
 
@@ -1863,13 +1870,21 @@ function MarketPageContent({
   // view from the URL falls back to the High side and a button stays active.
   const isPairTab = activeTab === "52weeks" || activeTab === "all_time";
   const currentView: ViewType =
-    isPairTab && rawView !== "gainers" && rawView !== "losers"
+    isPairTab &&
+    rawView !== "gainers" &&
+    rawView !== "losers" &&
+    rawView !== "hitHigh" &&
+    rawView !== "hitLow"
       ? "gainers"
       : rawView;
 
-  // Display names for the view switcher. On the pair tabs the buttons read as
-  // period High/Low while filtering the day's movers, like every other tab.
+  // Display names for the view switcher. On the pair tabs the buttons rank
+  // the universe by period change (High/Low) or list fresh session hits.
   const viewLabel = (view: ViewType): string => {
+    if (view === "hitHigh" || view === "hitLow") {
+      if (!isPairTab) return view === "hitHigh" ? "Fresh Highs" : "Fresh Lows";
+      return resolvePairView(activeTab as PairTabId, view).label;
+    }
     if (view === "gainers")
       return activeTab === "52weeks"
         ? "52 Week High"
@@ -2276,6 +2291,13 @@ function MarketPageContent({
   const candlestickPatternParam = candlestickPatternFilter.join(",");
   const chartPatternParam = chartPatternFilter.join(",");
 
+  // Exact totals for the pair-tab buttons: the response total is hit-screened
+  // whenever a hit view is active, so the last un-screened (and last exact
+  // ATH-hit) totals are remembered here as each fetch lands.
+  const [universeTotal, setUniverseTotal] = useState<number | null>(null);
+  const [athHitHigh, setAthHitHigh] = useState<number | null>(null);
+  const [athHitLow, setAthHitLow] = useState<number | null>(null);
+
   const fetchMarketData = useCallback(
     async (page: number, isRefresh = false) => {
       marketRequestControllerRef.current?.abort();
@@ -2292,7 +2314,17 @@ function MarketPageContent({
         }
         setError(null);
 
-        const filter = currentView === "all" ? "all" : currentView;
+        // Pair-tab hit views never day-filter; the leaderboard views rank the
+        // whole universe by period change instead of filtering movers.
+        const pairView =
+          isPairTab &&
+          (currentView === "gainers" ||
+            currentView === "losers" ||
+            currentView === "hitHigh" ||
+            currentView === "hitLow")
+            ? resolvePairView(activeTab as PairTabId, currentView as PairViewId)
+            : null;
+        const filter = pairView ? pairView.filter : currentView === "all" ? "all" : currentView;
         // A sort on an added column only reaches the server while that
         // column is on the table and can be screened universe-wide.
         const sort = sortCol.includes(":")
@@ -2352,6 +2384,12 @@ function MarketPageContent({
           ...(showHitControl && hitFilter !== "all"
             ? { hit: hitFilter }
             : {}),
+          ...(pairView && pairView.screen !== "none" && activeTab === "all_time"
+            ? { ath: pairView.screen }
+            : {}),
+          ...(pairView && pairView.screen !== "none" && activeTab !== "all_time"
+            ? { hit: pairView.screen }
+            : {}),
           ...(includeEtfs ? { etfs: "true" } : {}),
           ...(patternTimeframesParam
             ? { patternTimeframes: patternTimeframesParam }
@@ -2390,6 +2428,17 @@ function MarketPageContent({
         }
 
         setStockData([...data.stocks]);
+        // Remember exact totals for the pair-tab buttons: the response total
+        // is hit-screened whenever a hit view is active.
+        if (isPairTab && (currentView === "gainers" || currentView === "losers")) {
+          setUniverseTotal(data.filteredCounts.total);
+        }
+        if (isPairTab && currentView === "hitHigh" && activeTab === "all_time") {
+          setAthHitHigh(data.filteredCounts.total);
+        }
+        if (isPairTab && currentView === "hitLow" && activeTab === "all_time") {
+          setAthHitLow(data.filteredCounts.total);
+        }
         setPatternSummary(data.patternSummary ?? null);
         setPagination({ ...data.pagination });
         setStats({
@@ -2440,6 +2489,7 @@ function MarketPageContent({
       customEndDate,
       showHitControl,
       hitFilter,
+      activeTab,
       serverTechnicalFilters,
       universeColumnIds,
       patternTimeframesParam,
@@ -2492,6 +2542,22 @@ function MarketPageContent({
 
   const handleViewChange = (view: ViewType) => {
     setCurrentPage(1);
+    // Pair-tab views carry their own ranking: leaderboards sort by the
+    // period column, fresh-hit views by the day's change.
+    if (
+      isPairTab &&
+      (view === "gainers" ||
+        view === "losers" ||
+        view === "hitHigh" ||
+        view === "hitLow")
+    ) {
+      const resolved = resolvePairView(
+        activeTab as PairTabId,
+        view as PairViewId,
+      );
+      setSortCol(resolved.sort);
+      setSortOrder(resolved.order);
+    }
     router.push(`/market?view=${view}`);
   };
 
@@ -2542,8 +2608,14 @@ function MarketPageContent({
     setActiveTab(tab);
     setCurrentPage(1);
 
-    setSortCol("pctChange");
-    setSortOrder("desc");
+    // Pair tabs open on the period leaderboard, best first.
+    if (tab === "52weeks" || tab === "all_time") {
+      setSortCol(tab === "52weeks" ? "% 52W Chag" : "% ATH&L Chag");
+      setSortOrder("desc");
+    } else {
+      setSortCol("pctChange");
+      setSortOrder("desc");
+    }
     setIsCustomDatePopupOpen(false);
   };
 
@@ -2815,6 +2887,45 @@ function MarketPageContent({
     lowHits: 0,
   };
   const totalStocksCount = activeDisplayCounts.total;
+  // Four honest buttons for the pair tabs: the leaderboard pair ranks the
+  // whole universe by period change, the Hit pair lists fresh session hits.
+  // Every count is exact in every view: universe totals come from the last
+  // un-screened response, hit totals from universe-stable server fields
+  // (52-week tab) or the last exact hit response (all-time tab).
+  const pairHitActive = currentView === "hitHigh" || currentView === "hitLow";
+  const pairButtons =
+    !isPairTab
+      ? null
+      : (["gainers", "hitHigh", "losers", "hitLow"] as PairViewId[]).map(
+          (id) => {
+            const q = resolvePairView(activeTab as PairTabId, id);
+            let count: number | null;
+            if (id === "gainers" || id === "losers") {
+              count = pairHitActive
+                ? universeTotal
+                : activeDisplayCounts.total;
+            } else if (activeTab === "52weeks") {
+              count =
+                id === "hitHigh"
+                  ? activeDisplayCounts.highHits
+                  : activeDisplayCounts.lowHits;
+            } else {
+              count =
+                currentView === id
+                  ? activeDisplayCounts.total
+                  : id === "hitHigh"
+                    ? athHitHigh
+                    : athHitLow;
+            }
+            return {
+              id,
+              label: q.label,
+              hint: q.hint,
+              count,
+              highSide: id === "gainers" || id === "hitHigh",
+            };
+          },
+        );
   const activeFilterOptions = filterOptions;
   const activeToggleableColumns = toggleableColumnsForTab;
 
@@ -4188,108 +4299,144 @@ function MarketPageContent({
           <>
             {/* View Tabs */}
             {vgs ? (
-              <div
-                className={
-                  isPairTab
-                    ? "grid grid-cols-2 divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden mb-3"
-                    : "grid grid-cols-2 sm:grid-cols-4 divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden mb-3"
-                }
-              >
-                {!isPairTab && (
-                  <button
-                    onClick={() => handleViewChange("all")}
-                    aria-pressed={currentView === "all"}
-                    className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
-                      currentView === "all"
-                        ? "bg-primary text-primary-foreground shadow-xs"
-                        : "text-muted-foreground hover:bg-muted"
-                    }`}
-                  >
-                    All ({totalStocksCount})
-                  </button>
-                )}
-                <button
-                  onClick={() => handleViewChange("gainers")}
-                  aria-pressed={currentView === "gainers"}
-                  title={
-                    isPairTab
-                      ? "Stocks up on the day, ranked by period change"
-                      : undefined
-                  }
-                  className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
-                    currentView === "gainers"
-                      ? "bg-success dark:bg-emerald-400 text-white dark:text-zinc-950 shadow-xs"
-                      : "text-success dark:text-emerald-300 hover:bg-success/10 dark:bg-emerald-400/10"
-                  }`}
-                >
-                  {viewLabel("gainers")} ({activeDisplayCounts.gainers})
-                </button>
-                <button
-                  onClick={() => handleViewChange("losers")}
-                  aria-pressed={currentView === "losers"}
-                  title={
-                    isPairTab
-                      ? "Stocks down on the day, ranked by period change"
-                      : undefined
-                  }
-                  className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
-                    currentView === "losers"
-                      ? "bg-error dark:bg-rose-400 text-white dark:text-zinc-950 shadow-xs"
-                      : "text-error dark:text-rose-300 hover:bg-error/10 dark:bg-rose-400/10"
-                  }`}
-                >
-                  {viewLabel("losers")} ({activeDisplayCounts.losers})
-                </button>
-                {!isPairTab && (
-                  <button
-                    onClick={() => handleViewChange("unchanged")}
-                    aria-pressed={currentView === "unchanged"}
-                    className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
-                      currentView === "unchanged"
-                        ? "bg-muted-foreground dark:bg-zinc-400 text-white dark:text-zinc-950 shadow-xs"
-                        : "text-muted-foreground hover:bg-muted"
-                    }`}
-                  >
-                    Unchanged ({activeDisplayCounts.unchanged})
-                  </button>
+              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden mb-3">
+                {isPairTab && pairButtons ? (
+                  pairButtons.map((button) => {
+                    const isActive = currentView === button.id;
+                    return (
+                      <button
+                        key={button.id}
+                        onClick={() => handleViewChange(button.id)}
+                        aria-pressed={isActive}
+                        title={button.hint}
+                        className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
+                          isActive
+                            ? button.highSide
+                              ? "bg-success dark:bg-emerald-400 text-white dark:text-zinc-950 shadow-xs"
+                              : "bg-error dark:bg-rose-400 text-white dark:text-zinc-950 shadow-xs"
+                            : button.highSide
+                              ? "text-success dark:text-emerald-300 hover:bg-success/10 dark:bg-emerald-400/10"
+                              : "text-error dark:text-rose-300 hover:bg-error/10 dark:bg-rose-400/10"
+                        }`}
+                      >
+                        {button.label}
+                        {button.count !== null && (
+                          <span>({button.count.toLocaleString("en-IN")})</span>
+                        )}
+                      </button>
+                    );
+                  })
+                ) : (
+                  <>
+                    {!isPairTab && (
+                      <button
+                        onClick={() => handleViewChange("all")}
+                        aria-pressed={currentView === "all"}
+                        className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
+                          currentView === "all"
+                            ? "bg-primary text-primary-foreground shadow-xs"
+                            : "text-muted-foreground hover:bg-muted"
+                        }`}
+                      >
+                        All ({totalStocksCount})
+                      </button>
+                    )}
+                    <button
+                      onClick={() => handleViewChange("gainers")}
+                      aria-pressed={currentView === "gainers"}
+                      className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
+                        currentView === "gainers"
+                          ? "bg-success dark:bg-emerald-400 text-white dark:text-zinc-950 shadow-xs"
+                          : "text-success dark:text-emerald-300 hover:bg-success/10 dark:bg-emerald-400/10"
+                      }`}
+                    >
+                      {viewLabel("gainers")} ({activeDisplayCounts.gainers})
+                    </button>
+                    <button
+                      onClick={() => handleViewChange("losers")}
+                      aria-pressed={currentView === "losers"}
+                      className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
+                        currentView === "losers"
+                          ? "bg-error dark:bg-rose-400 text-white dark:text-zinc-950 shadow-xs"
+                          : "text-error dark:text-rose-300 hover:bg-error/10 dark:bg-rose-400/10"
+                      }`}
+                    >
+                      {viewLabel("losers")} ({activeDisplayCounts.losers})
+                    </button>
+                    {!isPairTab && (
+                      <button
+                        onClick={() => handleViewChange("unchanged")}
+                        aria-pressed={currentView === "unchanged"}
+                        className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
+                          currentView === "unchanged"
+                            ? "bg-muted-foreground dark:bg-zinc-400 text-white dark:text-zinc-950 shadow-xs"
+                            : "text-muted-foreground hover:bg-muted"
+                        }`}
+                      >
+                        Unchanged ({activeDisplayCounts.unchanged})
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             ) : (
               <div className="flex border-b border-black dark:border-border mb-4">
-                {!isPairTab && (
-                  <button
-                    onClick={() => handleViewChange("all")}
-                    className={`flex-1 text-center py-2 font-bold border-r border-black dark:border-border ${
-                      currentView === "all"
-                        ? "text-foreground bg-muted"
-                        : "text-muted-foreground bg-muted"
-                    }`}
-                  >
-                    All ({totalStocksCount})
-                  </button>
-                )}
-                <button
-                  onClick={() => handleViewChange("gainers")}
-                  title={
-                    isPairTab
-                      ? "Stocks up on the day, ranked by period change"
-                      : undefined
-                  }
-                  className={`flex-1 text-center py-2 font-bold border-r border-black dark:border-border ${
-                    currentView === "gainers"
-                      ? "text-success dark:text-emerald-400 bg-success/10 dark:bg-emerald-400/10"
-                      : "text-muted-foreground bg-muted"
-                  }`}
-                >
-                  {viewLabel("gainers")} ({activeDisplayCounts.gainers})
-                </button>
-                <button
-                  onClick={() => handleViewChange("losers")}
-                  title={
-                    isPairTab
-                      ? "Stocks down on the day, ranked by period change"
-                      : undefined
-                  }
+                {isPairTab && pairButtons ? (
+                  pairButtons.map((button, index) => {
+                    const isActive = currentView === button.id;
+                    return (
+                      <button
+                        key={button.id}
+                        onClick={() => handleViewChange(button.id)}
+                        title={button.hint}
+                        className={`flex-1 text-center py-2 font-bold ${
+                          index < pairButtons.length - 1
+                            ? "border-r border-black dark:border-border"
+                            : ""
+                        } ${
+                          isActive
+                            ? button.highSide
+                              ? "text-success dark:text-emerald-400 bg-success/10 dark:bg-emerald-400/10"
+                              : "text-error dark:text-rose-400 bg-error/10 dark:bg-rose-400/10"
+                            : "text-muted-foreground bg-muted"
+                        }`}
+                      >
+                        {button.label}
+                        {button.count !== null && (
+                          <span>
+                            {" "}
+                            ({button.count.toLocaleString("en-IN")})
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                ) : (
+                  <>
+                    {!isPairTab && (
+                      <button
+                        onClick={() => handleViewChange("all")}
+                        className={`flex-1 text-center py-2 font-bold border-r border-black dark:border-border ${
+                          currentView === "all"
+                            ? "text-foreground bg-muted"
+                            : "text-muted-foreground bg-muted"
+                        }`}
+                      >
+                        All ({totalStocksCount})
+                      </button>
+                    )}
+                    <button
+                      onClick={() => handleViewChange("gainers")}
+                      className={`flex-1 text-center py-2 font-bold border-r border-black dark:border-border ${
+                        currentView === "gainers"
+                          ? "text-success dark:text-emerald-400 bg-success/10 dark:bg-emerald-400/10"
+                          : "text-muted-foreground bg-muted"
+                      }`}
+                    >
+                      {viewLabel("gainers")} ({activeDisplayCounts.gainers})
+                    </button>
+                    <button
+                      onClick={() => handleViewChange("losers")}
                   className={`flex-1 text-center py-2 font-bold border-r border-black dark:border-border ${
                     currentView === "losers"
                       ? "text-error dark:text-rose-400 bg-error/10 dark:bg-rose-400/10"
@@ -4310,7 +4457,9 @@ function MarketPageContent({
                     Unchanged ({activeDisplayCounts.unchanged})
                   </button>
                 )}
-              </div>
+              </>
+            )}
+            </div>
             )}
 
             {enableAddColumns && addedColumns.length > 0 && (
@@ -4463,7 +4612,11 @@ function MarketPageContent({
                 baseColumns={activeBaseColumns}
                 columns={currentColumns}
                 title={
-                  currentView === "all" ? "All Stocks" : viewLabel(currentView)
+                  isPairTab
+                    ? resolvePairView(activeTab as PairTabId, currentView as PairViewId).title
+                    : currentView === "all"
+                      ? "All Stocks"
+                      : viewLabel(currentView)
                 }
                 pagination={pagination}
                 onPageChange={handlePageChange}
