@@ -2447,8 +2447,12 @@ function MarketPageContent({
     setEndDateInput(isoToDisplay(customEndDate));
     setDateError("");
 
-    const anchor = customDate ? new Date(customDate + "T00:00:00") : new Date();
-    setCalendarMonth(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
+    // Anchor on the range end when one is set so the blue fill visibly
+    // reaches it; otherwise anchor on the start (or today).
+    const anchorIso = customEndDate || customDate;
+    const anchor = anchorIso ? new Date(anchorIso + "T00:00:00") : new Date();
+    const anchorMonth = customEndDate ? anchor.getMonth() - 1 : anchor.getMonth();
+    setCalendarMonth(new Date(anchor.getFullYear(), anchorMonth, 1));
     alignCustomDatePopup();
     setActiveTab("custom");
     setIsCustomDatePopupOpen(true);
@@ -3564,6 +3568,21 @@ function MarketPageContent({
                             onChange={(e) => {
                               setEndDateInput(e.target.value);
                               setDateError("");
+                              // Like the start input, follow a valid end date
+                              // so the blue fill visibly reaches it.
+                              const parsed = parseDisplayDate(e.target.value);
+                              if (parsed.iso) {
+                                const anchor = new Date(
+                                  `${parsed.iso}T00:00:00`,
+                                );
+                                setCalendarMonth(
+                                  new Date(
+                                    anchor.getFullYear(),
+                                    anchor.getMonth() - 1,
+                                    1,
+                                  ),
+                                );
+                              }
                             }}
                             placeholder="DD/MM/YYYY"
                             className={
