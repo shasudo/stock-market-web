@@ -97,7 +97,7 @@ function ScreensContent() {
             const next = input.trim().toUpperCase();
             if (next) {
               setSymbol(next);
-              setInput("");
+              setInput(next);
             }
           }}
         >

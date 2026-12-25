@@ -60,11 +60,15 @@ export default function MarketTicker() {
   const duplicatedData = [...items, ...items, ...items];
 
   return (
-    <div className="market-ticker-wrapper">
+    <div className="market-ticker-wrapper" role="region" aria-label="Live market prices">
       <div className="market-ticker">
         <div className="ticker-track">
           {duplicatedData.map((item, index) => (
-            <div key={`${item.securityId}-${index}`} className="ticker-item">
+            <div
+              key={`${item.securityId}-${index}`}
+              className="ticker-item"
+              aria-hidden={index >= items.length ? true : undefined}
+            >
               <span className="ticker-name">{item.displayName}</span>
               <span className="ticker-value">{formatValue(item)}</span>
               <span
@@ -90,15 +94,15 @@ export default function MarketTicker() {
         <DataFreshness
           lastSyncAt={lastSyncAt}
           prefix="Prices as of"
-          className="text-white/50"
+          className="text-muted-foreground"
         />
       </div>
 
       <style jsx>{`
         .market-ticker-wrapper {
           width: 100%;
-          background: #0b0e14;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+          background: hsl(var(--card));
+          border-bottom: 1px solid hsl(var(--border));
           overflow: hidden;
         }
 
@@ -141,12 +145,12 @@ export default function MarketTicker() {
         }
 
         .ticker-name {
-          color: rgba(255, 255, 255, 0.7);
+          color: hsl(var(--muted-foreground));
           font-weight: 600;
         }
 
         .ticker-value {
-          color: #ffffff;
+          color: hsl(var(--foreground));
           font-weight: 600;
           font-family:
             ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco,
@@ -162,11 +166,11 @@ export default function MarketTicker() {
         }
 
         .ticker-change.positive {
-          color: #6ce9a6;
+          color: hsl(var(--success));
         }
 
         .ticker-change.negative {
-          color: #fda29b;
+          color: hsl(var(--error));
         }
 
         .ticker-change :global(.ticker-icon) {
@@ -175,7 +179,7 @@ export default function MarketTicker() {
         }
 
         .ticker-divider {
-          color: rgba(255, 255, 255, 0.2);
+          color: hsl(var(--border));
           margin-left: 16px;
         }
       `}</style>

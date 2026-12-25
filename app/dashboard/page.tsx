@@ -213,7 +213,10 @@ function DashboardContent() {
       {/* Top KPI Cards */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         {/* Total Gainers */}
-        <div className="rounded-lg border border-border bg-card p-5 shadow-[var(--card-shadow)]">
+        <Link
+          href="/gainers"
+          className="block rounded-lg border border-border bg-card p-5 shadow-[var(--card-shadow)] transition-colors hover:border-foreground/25"
+        >
           <div className="mb-3 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Total Gainers
@@ -229,10 +232,13 @@ function DashboardContent() {
             <ArrowUpRight className="mr-0.5 h-3.5 w-3.5" />+
             {stats?.avgGain?.toFixed(2) || "0.00"}% avg gain
           </p>
-        </div>
+        </Link>
 
         {/* Total Losers */}
-        <div className="rounded-lg border border-border bg-card p-5 shadow-[var(--card-shadow)]">
+        <Link
+          href="/losers"
+          className="block rounded-lg border border-border bg-card p-5 shadow-[var(--card-shadow)] transition-colors hover:border-foreground/25"
+        >
           <div className="mb-3 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Total Losers
@@ -248,10 +254,13 @@ function DashboardContent() {
             <ArrowDownRight className="mr-0.5 h-3.5 w-3.5" />
             {stats?.avgLoss?.toFixed(2) || "0.00"}% avg loss
           </p>
-        </div>
+        </Link>
 
         {/* Market Activity */}
-        <div className="rounded-lg border border-border bg-card p-5 shadow-[var(--card-shadow)]">
+        <Link
+          href="/market"
+          className="block rounded-lg border border-border bg-card p-5 shadow-[var(--card-shadow)] transition-colors hover:border-foreground/25"
+        >
           <div className="mb-3 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Market Breadth
@@ -268,7 +277,7 @@ function DashboardContent() {
           <p className="text-xs font-medium text-muted-foreground">
             Positive Advance/Decline ratio
           </p>
-        </div>
+        </Link>
       </div>
 
       {/* Top Performer Spotlights */}

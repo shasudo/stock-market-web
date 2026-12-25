@@ -28,13 +28,13 @@ export function LoadingSpinner({
 
   if (fullScreen) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center bg-background px-4 py-12">
         {content}
       </div>
     );
   }
 
-  return content;
+  return <div className="flex items-center justify-center px-4 py-12">{content}</div>;
 }
 
 export default LoadingSpinner;

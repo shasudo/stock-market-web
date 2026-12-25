@@ -27,7 +27,7 @@ export function SearchInput({
   value,
   onChange,
   placeholder = "Search...",
-  className = "relative w-56",
+  className = "relative w-full sm:w-56",
   inputClassName = DEFAULT_INPUT_CLASSES,
   matchCount,
   totalCount,

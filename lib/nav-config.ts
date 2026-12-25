@@ -112,7 +112,6 @@ export const marketDataLinks = {
         href: "/market-data/advances-decline-unchanged",
         label: "Advances, Decline & Unchange",
       },
-      { href: "/market", label: "Total Market Performance" },
     ],
     marketMood: [{ href: "/market-mood", label: "Market Mood" }],
     futuresSupport: [{ href: "/market-data/fno", label: "Futures Support & Resistance" }],

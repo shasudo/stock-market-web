@@ -21,36 +21,7 @@ interface StockTableProps {
   type: "gainers" | "losers";
 }
 
-function TrendSparkline({ positive }: { positive: boolean }) {
-  const points = positive
-    ? "0,20 10,18 20,15 30,16 40,12 50,10 60,8 70,6 80,4 90,2 100,0"
-    : "0,0 10,2 20,4 30,3 40,8 50,10 60,12 70,14 80,16 90,18 100,20";
-
-  return (
-    <div
-      className={
-        positive
-          ? "h-5 w-16 text-success dark:text-emerald-300"
-          : "h-5 w-16 text-error dark:text-rose-300"
-      }
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 100 20" className="h-full w-full">
-        <polyline
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          opacity="0.85"
-          points={points}
-        />
-      </svg>
-    </div>
-  );
-}
-
-export default function StockTable({ stocks, type }: StockTableProps) {
+export default function StockTable({ stocks }: StockTableProps) {
   return (
     <DsTableContainer>
       <DsTableScroll>
@@ -69,7 +40,6 @@ export default function StockTable({ stocks, type }: StockTableProps) {
               <DsHead align="right">LTP</DsHead>
               <DsHead align="right">Net Change</DsHead>
               <DsHead align="right">% Change</DsHead>
-              <DsHead align="center">Trend</DsHead>
             </DsRow>
           </DsTableHeader>
           <DsTableBody>
@@ -107,11 +77,6 @@ export default function StockTable({ stocks, type }: StockTableProps) {
                     <ChangePill value={stock.percentInChange} />
                   </div>
                 </DsNumCell>
-                <DsCell align="center">
-                  <div className="flex justify-center">
-                    <TrendSparkline positive={type === "gainers"} />
-                  </div>
-                </DsCell>
               </DsRow>
             ))}
           </DsTableBody>

@@ -81,6 +81,7 @@ export function DsHead({
 }: React.ComponentProps<"th"> & { align?: Align }) {
   return (
     <th
+      scope="col"
       data-slot="ds-head"
       className={cn(
         "whitespace-nowrap px-3.5 py-2.5 align-middle text-[11px] font-semibold uppercase tracking-wider text-muted-foreground select-none",

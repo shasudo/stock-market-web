@@ -42,9 +42,9 @@ export default function RootLayout({
             toastOptions={{
               duration: 4000,
               style: {
-                background: "#0C1F18",
-                color: "#F5EFE2",
-                border: "1px solid #33463C",
+                background: "hsl(var(--card))",
+                color: "hsl(var(--foreground))",
+                border: "1px solid hsl(var(--border))",
                 borderRadius: "8px",
                 padding: "14px 20px",
                 fontSize: "14px",

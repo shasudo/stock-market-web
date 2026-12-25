@@ -57,6 +57,12 @@ export default function TerminalShell({ children }: { children: React.ReactNode 
           : "flex min-h-screen flex-col bg-background text-foreground"
       }
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"
+      >
+        Skip to main content
+      </a>
       <MarketTicker />
       <header className="sticky top-0 z-40 w-full shrink-0 border-b border-border bg-background/95 backdrop-blur">
         <div className="flex h-14 items-center gap-2 px-3 lg:px-4">
@@ -66,7 +72,7 @@ export default function TerminalShell({ children }: { children: React.ReactNode 
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Open navigation"
-                className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
+                className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
               >
                 <Menu className="h-4 w-4" />
               </button>
@@ -74,7 +80,7 @@ export default function TerminalShell({ children }: { children: React.ReactNode 
                 type="button"
                 onClick={() => setCollapsed((c) => !c)}
                 aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                className="hidden rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:block"
+                className="hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:flex"
               >
                 {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
               </button>
@@ -106,7 +112,7 @@ export default function TerminalShell({ children }: { children: React.ReactNode 
                 </div>
                 <button
                   onClick={handleLogout}
-                  className="flex items-center gap-2 rounded-md px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="flex min-h-[40px] items-center gap-2 rounded-md px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   <LogOut className="h-4 w-4" />
                   <span className="hidden sm:inline">Logout</span>
@@ -151,7 +157,7 @@ export default function TerminalShell({ children }: { children: React.ReactNode 
             <Sidebar collapsed={collapsed} />
           </aside>
         )}
-        <main className={isChart ? "flex min-h-0 min-w-0 flex-1" : "min-w-0 flex-1"}>
+        <main id="main-content" className={isChart ? "flex min-h-0 min-w-0 flex-1" : "min-w-0 flex-1"}>
           <div className={isChart ? "flex min-h-0 min-w-0 flex-1" : "w-full px-4 py-5 lg:px-6"}>
             {children}
           </div>
