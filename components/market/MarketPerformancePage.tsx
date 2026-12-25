@@ -199,7 +199,7 @@ const columnsByPeriod: Record<TimePeriod | SubTab, string[]> = {
     "% Max Chag",
   ],
   customize: [],
-  custom: ["% Cust Date Chag", "% Chag"],
+  custom: ["% Cust Date Chag"],
   seasonality: ["% Chag", "% Cust Date Chag"],
   ytd: [
     "% YTD Chag",
@@ -2056,7 +2056,7 @@ function MarketPageContent({
   const marketRequestControllerRef = useRef<AbortController | null>(null);
 
   const hitFilter: HitFilter = hitByTab[activeTab] ?? "all";
-  const showHitControl = activeTab === "52weeks" || activeTab === "custom";
+  const showHitControl = activeTab === "52weeks";
   const hitReferenceIso =
     activeTab === "custom" ? customEndDate || customDate || "" : "";
   const hitSessionLabel =
@@ -2251,7 +2251,9 @@ function MarketPageContent({
             : {}),
           ...(customDate ? { customDate } : {}),
           ...(customEndDate ? { customEndDate } : {}),
-          ...(hitFilter !== "all" ? { hit: hitFilter } : {}),
+          ...(showHitControl && hitFilter !== "all"
+            ? { hit: hitFilter }
+            : {}),
           ...(includeEtfs ? { etfs: "true" } : {}),
           ...(patternTimeframesParam
             ? { patternTimeframes: patternTimeframesParam }
@@ -2338,6 +2340,7 @@ function MarketPageContent({
       debouncedFilters,
       customDate,
       customEndDate,
+      showHitControl,
       hitFilter,
       serverTechnicalFilters,
       universeColumnIds,
