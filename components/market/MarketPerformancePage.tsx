@@ -458,6 +458,7 @@ interface StockData {
   cmp: number;
   netChange: number;
   customNetChange?: number | null;
+  customPreClose?: number | null;
   percentChange?: number;
   percentChanges: Readonly<Record<string, number | null>>;
   volume?: number;
@@ -885,15 +886,19 @@ function renderBaseCell(
           {stock.marketCap || "—"}
         </td>
       );
-    case "Pre Close":
+    case "Pre Close": {
+      // On an active custom range this is the range-start close the custom
+      // change is measured from, otherwise yesterday's close.
+      const preClose = stock.customPreClose ?? stock.preClose;
       return (
         <td
           key={col}
           className={`${cls} text-right font-mono text-muted-foreground num-font`}
         >
-          ₹{stock.preClose.toFixed(2)}
+          ₹{preClose.toFixed(2)}
         </td>
       );
+    }
     case "Open":
       return (
         <td
@@ -2999,7 +3004,7 @@ function MarketPageContent({
         case "M Cap":
           return `"${stock.marketCap}"`;
         case "Pre Close":
-          return stock.preClose.toFixed(2);
+          return (stock.customPreClose ?? stock.preClose).toFixed(2);
         case "CMP":
         case "LTP":
           return stock.cmp.toFixed(2);

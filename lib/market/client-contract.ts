@@ -25,6 +25,7 @@ export interface MarketStockData {
   readonly cmp: number;
   readonly netChange: number;
   readonly customNetChange?: number | null;
+  readonly customPreClose?: number | null;
   readonly percentChange: number;
   readonly percentChanges: Readonly<Record<string, number | null>>;
   readonly week52High?: number;
@@ -332,6 +333,9 @@ function isMarketStockData(value: unknown): value is MarketStockData {
     (value.customNetChange === undefined ||
       value.customNetChange === null ||
       isFiniteNumber(value.customNetChange)) &&
+    (value.customPreClose === undefined ||
+      value.customPreClose === null ||
+      isFiniteNumber(value.customPreClose)) &&
     isFiniteNumber(value.percentChange) &&
     isNullableNumberRecord(value.percentChanges) &&
     (value.week52High === undefined || isFiniteNumber(value.week52High)) &&
