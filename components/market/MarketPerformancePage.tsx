@@ -3343,6 +3343,11 @@ function MarketPageContent({
                         }}
                         numberOfMonths={2}
                         pagedNavigation
+                        // A one-day minimum keeps the first click on start-only:
+                        // without it the library reports { from, to } on the
+                        // first click, which would fill the optional End input
+                        // and compare the day against itself.
+                        min={1}
                         captionLayout="dropdown"
                         startMonth={new Date(1990, 0)}
                         endMonth={new Date()}
