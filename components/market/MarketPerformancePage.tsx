@@ -748,7 +748,7 @@ function renderBaseCell(
   chartPatterns?: PatternCellData,
 ) {
   const cls =
-    "px-3 py-2 text-foreground text-xs border-r border-border whitespace-nowrap";
+    "px-2 py-1 text-foreground text-xs border-r border-border whitespace-nowrap";
   const price = (value: number | undefined) =>
     value !== undefined ? value.toFixed(2) : "—";
 
@@ -1405,11 +1405,11 @@ const StockTable = ({
 
   return (
     <div className="rounded-2xl border border-border bg-card shadow-xs overflow-hidden">
-      <div className="text-left px-4 py-3 font-bold text-foreground border-b border-border bg-muted/80 text-xs md:text-sm uppercase tracking-wide">
+      <div className="text-left px-3 py-1.5 font-bold text-foreground border-b border-border bg-muted/80 text-xs uppercase tracking-wide">
         {title} ({pagination.totalStocks.toLocaleString("en-IN")})
       </div>
 
-      <div className="overflow-x-auto max-h-[70vh] overflow-y-auto scrollbar-thin">
+      <div className="overflow-x-auto max-h-[76vh] overflow-y-auto scrollbar-thin">
         <table className="w-full text-xs border-collapse text-left">
           <thead className="sticky top-0 z-10 border-b border-border bg-muted/70">
             <tr>
@@ -1417,7 +1417,7 @@ const StockTable = ({
                 <th
                   key={col}
                   rowSpan={hasGroupedAddedColumns ? 2 : 1}
-                  className="px-3 py-2.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-center whitespace-nowrap bg-muted/90 border-r border-border cursor-pointer hover:bg-muted transition-colors select-none"
+                  className="px-2 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider text-center whitespace-nowrap bg-muted/90 border-r border-border cursor-pointer hover:bg-muted transition-colors select-none"
                   onClick={() => {
                     if (SORT_MAP_UI[col]) onSort(SORT_MAP_UI[col]);
                   }}
@@ -1461,7 +1461,7 @@ const StockTable = ({
                   <th
                     key={col}
                     rowSpan={hasGroupedAddedColumns ? 2 : 1}
-                    className="px-3 py-2.5 text-[11px] font-bold text-primary uppercase tracking-wider text-right whitespace-nowrap bg-primary/10 border-r border-primary/20 cursor-pointer hover:bg-primary/20/70 transition-colors select-none"
+                    className="px-2 py-1.5 text-[10px] font-bold text-primary uppercase tracking-wider text-right whitespace-nowrap bg-primary/10 border-r border-primary/20 cursor-pointer hover:bg-primary/20/70 transition-colors select-none"
                     onClick={() => onSort(col)}
                   >
                     {label}
@@ -1474,7 +1474,7 @@ const StockTable = ({
                   key="52W Hit"
                   rowSpan={hasGroupedAddedColumns ? 2 : 1}
                   title="Whether the session made a fresh 52-week high or low"
-                  className="px-3 py-2.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-center whitespace-nowrap bg-muted/90 border-r border-border select-none"
+                  className="px-2 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider text-center whitespace-nowrap bg-muted/90 border-r border-border select-none"
                 >
                   52W Hit
                 </th>
@@ -1490,7 +1490,7 @@ const StockTable = ({
                     <th
                       key={timeframe.id}
                       colSpan={groupColumns.length}
-                      className={`px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-center whitespace-nowrap ${theme.superHeaderClass}`}
+                      className={`px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-center whitespace-nowrap ${theme.superHeaderClass}`}
                     >
                       {tfDisplay}
                     </th>
@@ -1596,7 +1596,7 @@ const StockTable = ({
                       return (
                         <td
                           key={col}
-                          className="px-3 py-2 text-right whitespace-nowrap border-r border-border"
+                          className="px-2 py-1 text-right whitespace-nowrap border-r border-border"
                         >
                           {isNull ? (
                             <span className="text-muted-foreground/60">—</span>
@@ -1618,7 +1618,7 @@ const StockTable = ({
                     {showHitColumn && (
                       <td
                         key="52W Hit"
-                        className="px-3 py-2 text-center whitespace-nowrap border-r border-border"
+                        className="px-2 py-1 text-center whitespace-nowrap border-r border-border"
                       >
                         {renderHitCell(stock)}
                       </td>
@@ -1653,7 +1653,7 @@ const StockTable = ({
                         <td
                           key={col.id}
                           title={value?.message}
-                          className="px-3 py-2 text-center font-medium border-r border-border whitespace-nowrap"
+                          className="px-2 py-1 text-center font-medium border-r border-border whitespace-nowrap"
                         >
                           {state === "ready" ? (
                             isBullish ? (
@@ -3194,6 +3194,7 @@ function MarketPageContent({
             title="Total Market Performance"
             description="Breadth, movers and performance across every listed stock"
             icon={Activity}
+            className="mb-3"
           />
         )}
         {}
@@ -3214,7 +3215,7 @@ function MarketPageContent({
                 onClick={() => handleTabChange(tab.id)}
                 className={
                   vgs
-                    ? `flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+                    ? `flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
                         activeTab === tab.id
                           ? "bg-primary text-primary-foreground shadow-primary/20 shadow-xs"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -3757,8 +3758,8 @@ function MarketPageContent({
         <div
           className={
             vgs
-              ? "grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4"
-              : "flex items-center justify-between mb-4 flex-wrap gap-2"
+              ? "grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3"
+              : "flex items-center justify-between mb-3 flex-wrap gap-2"
           }
         >
           <div
@@ -3776,7 +3777,7 @@ function MarketPageContent({
                   title={exchange.title}
                   onClick={() => handleExchangeChange(exchange.id)}
                   aria-pressed={selectedExchange === exchange.id}
-                  className={`flex items-center justify-center px-2 py-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                  className={`flex items-center justify-center px-2 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
                     selectedExchange === exchange.id
                       ? "bg-primary text-primary-foreground shadow-xs"
                       : "text-muted-foreground hover:bg-muted"
@@ -3814,7 +3815,7 @@ function MarketPageContent({
             <div
               className={
                 vgs
-                  ? "flex items-center gap-2 px-3 py-2 col-span-2 sm:col-span-3 md:col-span-6 border-t border-border bg-muted/60"
+                  ? "flex items-center gap-2 px-3 py-1 col-span-2 sm:col-span-3 md:col-span-6 border-t border-border bg-muted/60"
                   : "flex items-center gap-2"
               }
             >
@@ -3841,7 +3842,7 @@ function MarketPageContent({
               <div
                 className={
                   vgs
-                    ? "flex items-center gap-2 px-3 py-2 col-span-2 sm:col-span-3 md:col-span-6 border-t border-error/30 dark:border-rose-400/30 bg-error/10/60 dark:bg-rose-400/10"
+                    ? "flex items-center gap-2 px-3 py-1 col-span-2 sm:col-span-3 md:col-span-6 border-t border-error/30 dark:border-rose-400/30 bg-error/10/60 dark:bg-rose-400/10"
                     : "flex items-center gap-2"
                 }
               >
@@ -3857,7 +3858,7 @@ function MarketPageContent({
               <div
                 className={
                   vgs
-                    ? "flex items-center gap-2 px-3 py-2 col-span-2 sm:col-span-3 md:col-span-6 border-t border-border bg-muted/60"
+                    ? "flex items-center gap-2 px-3 py-1 col-span-2 sm:col-span-3 md:col-span-6 border-t border-border bg-muted/60"
                     : "flex items-center gap-2"
                 }
               >
@@ -3948,7 +3949,7 @@ function MarketPageContent({
                 disabled={refreshing}
                 aria-label="Refresh market data"
                 title="Refresh market data"
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold border border-border bg-card text-muted-foreground hover:bg-muted transition-colors disabled:opacity-60 shrink-0"
+                className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-border bg-card text-muted-foreground hover:bg-muted transition-colors disabled:opacity-60 shrink-0"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -3960,7 +3961,7 @@ function MarketPageContent({
                 onClick={downloadCSV}
                 disabled={displayStockData.length === 0}
                 title="Download these rows as CSV"
-                className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 dark:bg-emerald-400 text-white dark:text-zinc-950 text-xs font-bold shadow-emerald-500/25 shadow-xs hover:bg-emerald-700 dark:hover:bg-emerald-300 disabled:opacity-40 disabled:hover:bg-emerald-600 dark:disabled:hover:bg-emerald-400 transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 dark:bg-emerald-400 text-white dark:text-zinc-950 text-xs font-bold shadow-emerald-500/25 shadow-xs hover:bg-emerald-700 dark:hover:bg-emerald-300 disabled:opacity-40 disabled:hover:bg-emerald-600 dark:disabled:hover:bg-emerald-400 transition-colors shrink-0"
               >
                 <Download className="w-3.5 h-3.5" />
                 Export CSV
@@ -4039,8 +4040,8 @@ function MarketPageContent({
 
         {}
         {vgs ? (
-          <div className="mb-4 rounded-xl border border-border bg-card p-3">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider pb-2">
+          <div className="mb-3 rounded-xl border border-border bg-card px-3 py-2">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider pb-1">
               Advanced Filters
             </p>
             {filterPanel}
@@ -4111,15 +4112,15 @@ function MarketPageContent({
               <div
                 className={
                   isPairTab
-                    ? "grid grid-cols-2 divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden mb-4"
-                    : "grid grid-cols-2 sm:grid-cols-4 divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden mb-4"
+                    ? "grid grid-cols-2 divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden mb-3"
+                    : "grid grid-cols-2 sm:grid-cols-4 divide-x divide-border rounded-xl border border-border bg-card shadow-xs overflow-hidden mb-3"
                 }
               >
                 {!isPairTab && (
                   <button
                     onClick={() => handleViewChange("all")}
                     aria-pressed={currentView === "all"}
-                    className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
+                    className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
                       currentView === "all"
                         ? "bg-primary text-primary-foreground shadow-xs"
                         : "text-muted-foreground hover:bg-muted"
@@ -4136,7 +4137,7 @@ function MarketPageContent({
                       ? "Stocks up on the day, ranked by period change"
                       : undefined
                   }
-                  className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
+                  className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
                     currentView === "gainers"
                       ? "bg-success dark:bg-emerald-400 text-white dark:text-zinc-950 shadow-xs"
                       : "text-success dark:text-emerald-300 hover:bg-success/10 dark:bg-emerald-400/10"
@@ -4152,7 +4153,7 @@ function MarketPageContent({
                       ? "Stocks down on the day, ranked by period change"
                       : undefined
                   }
-                  className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
+                  className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
                     currentView === "losers"
                       ? "bg-error dark:bg-rose-400 text-white dark:text-zinc-950 shadow-xs"
                       : "text-error dark:text-rose-300 hover:bg-error/10 dark:bg-rose-400/10"
@@ -4164,7 +4165,7 @@ function MarketPageContent({
                   <button
                     onClick={() => handleViewChange("unchanged")}
                     aria-pressed={currentView === "unchanged"}
-                    className={`flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-colors ${
+                    className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
                       currentView === "unchanged"
                         ? "bg-muted-foreground dark:bg-zinc-400 text-white dark:text-zinc-950 shadow-xs"
                         : "text-muted-foreground hover:bg-muted"
@@ -4237,8 +4238,8 @@ function MarketPageContent({
               <div
                 className={
                   vgs
-                    ? "mb-4 rounded-2xl border border-border bg-card p-3 shadow-xs"
-                    : "mb-4 rounded-md border border-border bg-muted p-3 shadow-xs"
+                    ? "mb-3 rounded-xl border border-border bg-card px-3 py-2 shadow-xs"
+                    : "mb-3 rounded-md border border-border bg-muted p-3 shadow-xs"
                 }
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -4253,7 +4254,7 @@ function MarketPageContent({
                       return (
                         <span
                           key={col.id}
-                          className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium shadow-xs transition-colors ${
+                          className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium shadow-xs transition-colors ${
                             filter
                               ? "bg-success/10/90 dark:bg-emerald-400/10 border-emerald-300 dark:border-emerald-400/40 text-emerald-950 dark:text-emerald-200"
                               : "border-border bg-card text-foreground"
@@ -4377,7 +4378,7 @@ function MarketPageContent({
               </div>
             )}
 
-            <div className="mb-6">
+            <div className="mb-4">
               <StockTable
                 data={displayStockData}
                 baseColumns={activeBaseColumns}
