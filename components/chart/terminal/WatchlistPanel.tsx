@@ -1,7 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, Plus, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Eraser,
+  GripVertical,
+  Import,
+  ListPlus,
+  Newspaper,
+  Pencil,
+  Plus,
+  Upload,
+  X,
+} from "lucide-react";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import apiClient, {
   getApiResponseMessage,
@@ -16,6 +30,11 @@ import {
 import { isMarketOpen } from "@/lib/market-hours";
 import { useWatchlistStore } from "@/store/useWatchlistStore";
 import { readRecentSymbols } from "./SymbolSearchDialog";
+import {
+  copyWatchlistName,
+  parseImportSymbols,
+  watchlistExportFilename,
+} from "./watchlist-lists";
 import {
   DOWN_COLOR,
   Divider,
@@ -155,14 +174,17 @@ export default function WatchlistPanel({
   const [filter, setFilter] = useState("");
   const [failed, setFailed] = useState(false);
   const [sort, setSort] = useState<WatchlistSort | null>(null);
-  const [folderMode, setFolderMode] = useState<"create" | "rename" | null>(
-    null,
-  );
+  const [folderMode, setFolderMode] = useState<
+    "create" | "rename" | "copy" | "import" | null
+  >(null);
   const [folderName, setFolderName] = useState("");
+  const [importText, setImportText] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [adding, setAdding] = useState(false);
   const [addSymbol, setAddSymbol] = useState("");
   const [mutating, setMutating] = useState(false);
+  const [indicesOpen, setIndicesOpen] = useState(true);
 
   /** Reload folders from the server; returns the fresh list. */
   const refreshFolders = useCallback(async (): Promise<Folder[]> => {
@@ -357,6 +379,157 @@ export default function WatchlistPanel({
     }
   }, [folderName, folderMode, folder, mutating, refreshFolders]);
 
+  const submitCopy = useCallback(async (): Promise<boolean> => {
+    const name = folderName.trim() || copyWatchlistName(folder?.name ?? "Watchlist");
+    if (!folder || mutating) return false;
+    setMutating(true);
+    try {
+      const response = await apiClient.post<unknown>(
+        "/api/watchlist/folders",
+        { name },
+      );
+      if (!isSuccessfulApiResponse(response.data)) {
+        toast.error(
+          getApiResponseMessage(response.data, "Unable to copy watchlist"),
+        );
+        return false;
+      }
+      const next = await refreshFolders();
+      const created = next.find((entry) => entry.name === name) ?? null;
+      if (!created) {
+        toast.error("Copy created but could not be opened");
+        return false;
+      }
+      let added = 0;
+      for (const row of folder.rows) {
+        try {
+          await useWatchlistStore.getState().add({
+            tradingSymbol: row.symbol,
+            ltp: 0,
+            category: "swing",
+            listType: "normal",
+            watchlistId: created.id,
+          });
+          added += 1;
+        } catch {
+          // Keep copying the rest; the count reports the shortfall.
+        }
+      }
+      toast.success(
+        added === folder.rows.length
+          ? `Copied "${name}" (${added} symbols)`
+          : `Copied ${added} of ${folder.rows.length} symbols to "${name}"`,
+      );
+      setFolderId(created.id);
+      setFolderMode(null);
+      setFolderName("");
+      setConfirmDelete(false);
+      setConfirmClear(false);
+      await refreshFolders();
+      return true;
+    } catch (error: unknown) {
+      toast.error(getAxiosErrorMessage(error, "Unable to copy watchlist"));
+      return false;
+    } finally {
+      setMutating(false);
+    }
+  }, [folderName, folder, mutating, refreshFolders]);
+
+  const submitImport = useCallback(async (): Promise<boolean> => {
+    if (!folder || mutating) return false;
+    const symbols = parseImportSymbols(
+      importText,
+      folder.rows.map((row) => row.symbol),
+    );
+    if (symbols.length === 0) {
+      toast.error("No new symbols found — paste symbols separated by commas or new lines");
+      return false;
+    }
+    setMutating(true);
+    try {
+      let added = 0;
+      for (const tradingSymbol of symbols) {
+        try {
+          await useWatchlistStore.getState().add({
+            tradingSymbol,
+            ltp: 0,
+            category: "swing",
+            listType: "normal",
+            watchlistId: folder.id,
+          });
+          added += 1;
+        } catch {
+          // Keep importing the rest; the count reports the shortfall.
+        }
+      }
+      toast.success(
+        added === symbols.length
+          ? `Imported ${added} symbol${added === 1 ? "" : "s"}`
+          : `Imported ${added} of ${symbols.length} symbols`,
+      );
+      setFolderMode(null);
+      setImportText("");
+      await refreshFolders();
+      return true;
+    } catch (error: unknown) {
+      toast.error(getAxiosErrorMessage(error, "Unable to import symbols"));
+      return false;
+    } finally {
+      setMutating(false);
+    }
+  }, [importText, folder, mutating, refreshFolders]);
+
+  const exportFolder = useCallback((): void => {
+    if (!folder || folder.rows.length === 0) {
+      toast.error("Nothing to export — this list is empty");
+      return;
+    }
+    const blob = new Blob([folder.rows.map((row) => row.symbol).join("\n")], {
+      type: "text/csv",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = watchlistExportFilename(folder.name);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${folder.rows.length} symbols`);
+  }, [folder]);
+
+  const clearFolder = useCallback(async (): Promise<void> => {
+    if (!folder || mutating) return;
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    setMutating(true);
+    try {
+      let removed = 0;
+      for (const row of folder.rows) {
+        if (!row.id) continue;
+        try {
+          await apiClient.delete<unknown>("/api/watchlist", {
+            data: { stockId: row.id },
+          });
+          removed += 1;
+        } catch {
+          // Keep clearing the rest; the count reports the shortfall.
+        }
+      }
+      toast.success(
+        removed > 0 ? `Cleared ${removed} symbols` : "Nothing to clear",
+      );
+      setConfirmClear(false);
+      await refreshFolders();
+    } catch (error: unknown) {
+      toast.error(getAxiosErrorMessage(error, "Unable to clear watchlist"));
+    } finally {
+      setMutating(false);
+    }
+  }, [folder, confirmClear, mutating, refreshFolders]);
+
   const deleteFolder = useCallback(async (): Promise<void> => {
     if (!folder || folder.isDefault || mutating) return;
     if (!confirmDelete) {
@@ -413,23 +586,44 @@ export default function WatchlistPanel({
   }, [addSymbol, folder, mutating, refreshFolders, onSelect]);
 
   const renderRow = (row: Row, removable: boolean) => {
-    const up = row.change >= 0;
+    const up = row.change > 0;
+    const down = row.change < 0;
     const active = row.symbol === activeSymbol;
     return (
       <div
         key={row.symbol}
-        className={`group/row relative grid w-full grid-cols-[1.4fr_1fr_0.8fr_0.8fr] items-center gap-1 px-3 py-2 text-left text-[12.5px] ${
-          active ? "bg-primary/10" : "hover:bg-muted"
+        className={`group/row relative grid w-full grid-cols-[14px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)] items-center gap-1 py-[7px] pl-1 pr-2 text-left text-[12.5px] ${
+          active
+            ? "rounded-[3px] bg-primary/10 outline outline-1 outline-[#2962FF]"
+            : "hover:bg-muted"
         }`}
       >
+        <GripVertical
+          className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60"
+          aria-hidden="true"
+        />
         <button
           type="button"
           onClick={() => onSelect(row.symbol)}
           aria-current={active ? "true" : undefined}
-          className="col-span-4 grid grid-cols-subgrid items-center gap-1 text-left"
+          title={row.symbol}
+          className="col-span-4 grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)] items-center gap-1 text-left"
         >
-          <span className="truncate font-semibold text-foreground">
-            {row.symbol}
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{
+                backgroundColor: up
+                  ? UP_COLOR
+                  : down
+                    ? DOWN_COLOR
+                    : "var(--muted-foreground)",
+              }}
+            />
+            <span className="truncate font-semibold text-foreground">
+              {row.symbol}
+            </span>
           </span>
           <span className="text-right font-mono text-foreground">
             {row.last > 0 ? formatNumber(row.last) : "—"}
@@ -471,7 +665,8 @@ export default function WatchlistPanel({
   ];
 
   const renderHeader = () => (
-    <div className="grid grid-cols-[1.4fr_1fr_0.8fr_0.8fr] gap-1 border-y border-border bg-muted px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+    <div className="grid grid-cols-[14px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)] gap-1 border-y border-border bg-muted py-1 pl-1 pr-2 text-[11px] font-semibold text-muted-foreground">
+      <span aria-hidden="true" />
       {HEADERS.map((entry, index) => {
         const active = sort?.key === entry.key;
         const arrow = active ? (sort.dir === 1 ? " ↑" : " ↓") : "";
@@ -494,10 +689,20 @@ export default function WatchlistPanel({
     </div>
   );
 
-  const openFolderEditor = (mode: "create" | "rename"): void => {
+  const openFolderEditor = (
+    mode: "create" | "rename" | "copy" | "import",
+  ): void => {
     setFolderMode(mode);
-    setFolderName(mode === "rename" ? (folder?.name ?? "") : "");
+    setFolderName(
+      mode === "rename"
+        ? (folder?.name ?? "")
+        : mode === "copy"
+          ? copyWatchlistName(folder?.name ?? "Watchlist")
+          : "",
+    );
+    setImportText("");
     setConfirmDelete(false);
+    setConfirmClear(false);
   };
 
   return (
@@ -516,49 +721,122 @@ export default function WatchlistPanel({
           )}
         >
           {(close) => (
-            <div className="w-56">
+            <div className="w-60">
               {folderMode ? (
-                <form
-                  className="flex items-center gap-1.5 p-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void submitFolder().then((saved) => {
-                      if (saved) close();
-                    });
-                  }}
-                >
-                  <input
-                    autoFocus
-                    value={folderName}
-                    onChange={(event) => setFolderName(event.target.value)}
-                    placeholder={
-                      folderMode === "create" ? "New list name" : "Rename list"
-                    }
-                    aria-label={
-                      folderMode === "create" ? "New list name" : "Rename list"
-                    }
-                    maxLength={40}
-                    className="min-w-0 flex-1 rounded border border-border px-2 py-1.5 text-[13px] outline-none focus:border-primary"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!folderName.trim() || mutating}
-                    className="shrink-0 rounded bg-primary px-2.5 py-1.5 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
-                  >
-                    {folderMode === "create" ? "Add" : "Save"}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Cancel"
-                    onClick={() => {
-                      setFolderMode(null);
-                      setFolderName("");
+                folderMode === "import" ? (
+                  <form
+                    className="p-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void submitImport().then((saved) => {
+                        if (saved) close();
+                      });
                     }}
-                    className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted"
                   >
-                    <X className="h-4 w-4" />
-                  </button>
-                </form>
+                    <label
+                      htmlFor="watchlist-import-text"
+                      className="mb-1 block px-1 text-[11px] font-semibold text-muted-foreground"
+                    >
+                      Symbols separated by commas or new lines
+                    </label>
+                    <textarea
+                      id="watchlist-import-text"
+                      autoFocus
+                      rows={4}
+                      value={importText}
+                      onChange={(event) => setImportText(event.target.value)}
+                      placeholder={"RELIANCE,\nTCS,\nINFY"}
+                      aria-label="Symbols to import"
+                      className="w-full resize-y rounded border border-border px-2 py-1.5 font-mono text-[12px] uppercase outline-none placeholder:text-muted-foreground focus:border-primary"
+                    />
+                    <div className="mt-1.5 flex items-center justify-between">
+                      <span className="px-1 text-[11px] text-muted-foreground">
+                        {
+                          parseImportSymbols(
+                            importText,
+                            folder?.rows.map((row) => row.symbol) ?? [],
+                          ).length
+                        }{" "}
+                        new
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFolderMode(null);
+                            setImportText("");
+                          }}
+                          className="rounded px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground hover:bg-muted"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={mutating}
+                          className="shrink-0 rounded bg-primary px-2.5 py-1.5 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
+                        >
+                          Import
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                ) : (
+                  <form
+                    className="flex items-center gap-1.5 p-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const submit =
+                        folderMode === "copy" ? submitCopy : submitFolder;
+                      void submit().then((saved) => {
+                        if (saved) close();
+                      });
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      value={folderName}
+                      onChange={(event) => setFolderName(event.target.value)}
+                      placeholder={
+                        folderMode === "create"
+                          ? "New list name"
+                          : folderMode === "copy"
+                            ? "Copy name"
+                            : "Rename list"
+                      }
+                      aria-label={
+                        folderMode === "create"
+                          ? "New list name"
+                          : folderMode === "copy"
+                            ? "Copy name"
+                            : "Rename list"
+                      }
+                      maxLength={40}
+                      className="min-w-0 flex-1 rounded border border-border px-2 py-1.5 text-[13px] outline-none focus:border-primary"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!folderName.trim() || mutating}
+                      className="shrink-0 rounded bg-primary px-2.5 py-1.5 text-[13px] font-semibold text-primary-foreground disabled:opacity-40"
+                    >
+                      {folderMode === "create"
+                        ? "Add"
+                        : folderMode === "copy"
+                          ? "Copy"
+                          : "Save"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Cancel"
+                      onClick={() => {
+                        setFolderMode(null);
+                        setFolderName("");
+                      }}
+                      className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </form>
+                )
               ) : (
                 <>
                   {folders.length === 0 && (
@@ -573,6 +851,7 @@ export default function WatchlistPanel({
                       onClick={() => {
                         setFolderId(entry.id);
                         setConfirmDelete(false);
+                        setConfirmClear(false);
                         close();
                       }}
                     >
@@ -584,11 +863,58 @@ export default function WatchlistPanel({
                   ))}
                   <Divider vertical={false} />
                   <MenuItem onClick={() => openFolderEditor("create")}>
-                    New watchlist
+                    <ListPlus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    Create new list…
                   </MenuItem>
                   {folder && (
+                    <MenuItem
+                      onClick={() => openFolderEditor("copy")}
+                      disabled={folder.rows.length === 0 || mutating}
+                    >
+                      <Copy className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      Make a copy…
+                    </MenuItem>
+                  )}
+                  {folder && (
                     <MenuItem onClick={() => openFolderEditor("rename")}>
-                      Rename &ldquo;{folder.name}&rdquo;
+                      <Pencil className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      Rename
+                    </MenuItem>
+                  )}
+                  {folder && (
+                    <MenuItem onClick={() => openFolderEditor("import")}>
+                      <Import className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      Import list…
+                    </MenuItem>
+                  )}
+                  {folder && (
+                    <MenuItem
+                      onClick={() => {
+                        exportFolder();
+                        close();
+                      }}
+                      disabled={folder.rows.length === 0}
+                    >
+                      <Upload className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      Export list
+                    </MenuItem>
+                  )}
+                  {folder && folder.rows.length > 0 && (
+                    <MenuItem
+                      onClick={() => {
+                        void clearFolder().then(() => {
+                          if (!confirmClear) return;
+                          close();
+                        });
+                      }}
+                      className={
+                        confirmClear ? "font-semibold text-error" : undefined
+                      }
+                    >
+                      <Eraser className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      {confirmClear
+                        ? "Click again to clear the list"
+                        : "Clear list"}
                     </MenuItem>
                   )}
                   {folder && !folder.isDefault && (
@@ -669,30 +995,22 @@ export default function WatchlistPanel({
 
       {renderHeader()}
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {visibleIndices.length > 0 && (
-          <>
-            <p className="px-3 pb-1 pt-2 text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
-              Indices
-            </p>
-            {visibleIndices.map((row) => renderRow(row, false))}
-          </>
-        )}
-        <p className="px-3 pb-1 pt-3 text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+      <div className="min-h-0 flex-1 overflow-y-auto px-1">
+        <p className="px-2 pb-1 pt-2 text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
           {folder ? "Stocks" : "Recent"}
         </p>
         {folder && visibleStocks.length > 0 ? (
           visibleStocks.map((row) => renderRow(row, true))
         ) : folder && folder.rows.length > 0 ? (
-          <p className="px-3 py-3 text-[12px] text-muted-foreground">
+          <p className="px-2 py-3 text-[12px] text-muted-foreground">
             No symbols match &ldquo;{filter.trim()}&rdquo;.
           </p>
         ) : folder ? (
-          <p className="px-3 py-3 text-[12px] text-muted-foreground">
+          <p className="px-2 py-3 text-[12px] text-muted-foreground">
             This watchlist is empty. Add a symbol with the + button above.
           </p>
         ) : failed ? (
-          <p className="px-3 py-3 text-[12px] text-muted-foreground">
+          <p className="px-2 py-3 text-[12px] text-muted-foreground">
             Couldn&apos;t load your watchlist.
           </p>
         ) : recents.length > 0 ? (
@@ -709,18 +1027,48 @@ export default function WatchlistPanel({
             ),
           )
         ) : (
-          <p className="px-3 py-3 text-[12px] text-muted-foreground">
+          <p className="px-2 py-3 text-[12px] text-muted-foreground">
             Search a symbol to get started.
           </p>
         )}
         {visibleFutures.length > 0 && (
           <>
-            <p className="px-3 pb-1 pt-3 text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="px-2 pb-1 pt-3 text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
               Futures
             </p>
             {visibleFutures.map((row) => renderRow(row, false))}
           </>
         )}
+        {visibleIndices.length > 0 && (
+          <>
+            <button
+              type="button"
+              onClick={() => setIndicesOpen((open) => !open)}
+              aria-expanded={indicesOpen}
+              className="flex w-full items-center gap-1 px-2 pb-1 pt-3 text-left text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+            >
+              {indicesOpen ? (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Indices
+            </button>
+            {indicesOpen &&
+              visibleIndices.map((row) => renderRow(row, false))}
+          </>
+        )}
+        <Link
+          href="/news"
+          className="mt-1 flex items-center gap-1.5 border-t border-border px-2 py-2 text-[12px] font-bold text-foreground hover:bg-muted"
+        >
+          <Newspaper className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+          Headlines
+          <ChevronRight
+            className="ml-auto h-3.5 w-3.5 text-muted-foreground"
+            aria-hidden="true"
+          />
+        </Link>
       </div>
     </section>
   );

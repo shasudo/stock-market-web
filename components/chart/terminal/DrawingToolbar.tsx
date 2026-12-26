@@ -128,6 +128,8 @@ interface DrawingToolbarProps {
   readonly onEmoji: (emoji: string) => void;
   readonly favorites: readonly DrawingType[];
   readonly onToggleFavorite: (type: DrawingType) => void;
+  readonly favoritesBarVisible: boolean;
+  readonly onToggleFavoritesBar: () => void;
   readonly magnet: MagnetMode;
   readonly onMagnet: (mode: MagnetMode) => void;
   readonly snapIndicators: boolean;
@@ -207,6 +209,8 @@ export default function DrawingToolbar(props: DrawingToolbarProps) {
     onCursor,
     favorites,
     onToggleFavorite,
+    favoritesBarVisible,
+    onToggleFavoritesBar,
     locks,
     hides,
   } = props;
@@ -364,6 +368,27 @@ export default function DrawingToolbar(props: DrawingToolbarProps) {
             </div>
           )}
         </Menu>
+      </Slot>
+      <Divider vertical={false} />
+
+      {/* Favorite tools bar toggle */}
+      <Slot tip="Favorite tools">
+        <ToolbarButton
+          label={
+            favoritesBarVisible
+              ? "Hide favorite tools"
+              : "Show favorite tools"
+          }
+          active={favoritesBarVisible}
+          onClick={onToggleFavoritesBar}
+          className={BUTTON}
+        >
+          <Star
+            className={ICON}
+            strokeWidth={1.5}
+            fill={favoritesBarVisible ? "currentColor" : "none"}
+          />
+        </ToolbarButton>
       </Slot>
       <Divider vertical={false} />
 

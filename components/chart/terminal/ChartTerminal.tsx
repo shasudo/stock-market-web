@@ -336,6 +336,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
         ? loadFavorites()
         : DEFAULT_FAVORITES,
   );
+  const [favoritesBarOpen, setFavoritesBarOpen] = useState(true);
   const updateFavorites = useCallback((next: Favorites) => {
     setFavorites(next);
     saveFavorites(next);
@@ -1809,6 +1810,8 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
               tools: toggleIn(favorites.tools, type),
             })
           }
+          favoritesBarVisible={favoritesBarOpen}
+          onToggleFavoritesBar={() => setFavoritesBarOpen((open) => !open)}
           magnet={settings.magnet}
           onMagnet={(magnet) => patchSettings({ magnet })}
           snapIndicators={settings.snapIndicators}
@@ -2138,6 +2141,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
               )}
             </div>
 
+            {favoritesBarOpen && (
             <FavoritesBar
               tools={favorites.tools}
               active={tool}
@@ -2149,6 +2153,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
                 })
               }
             />
+            )}
 
             <div
               className="pointer-events-none absolute z-20"

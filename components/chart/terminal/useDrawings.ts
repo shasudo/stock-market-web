@@ -74,20 +74,37 @@ export interface UseDrawingsResult {
   readonly redo: () => void;
 }
 
+/**
+ * A slow pull resolving after local edits must never clobber them with older
+ * server positions: the pull captures the edit counter up front and only
+ * applies when nothing changed meanwhile (the pending push carries the newer
+ * local work to the server instead).
+ */
+export function shouldApplyPulledDrawings(
+  pullSeq: number,
+  editSeq: number,
+): boolean {
+  return pullSeq === editSeq;
+}
+
 /** Drawings for one symbol, with undo/redo, saved to localStorage as they change. */
 export function useDrawings(symbol: string): UseDrawingsResult {
   const [state, setState] = useState<State>(() => fresh(symbol));
+  const editSeqRef = useRef(0);
 
   // Switching symbol loads that symbol's drawings and starts a fresh history.
   if (state.symbol !== symbol) {
     setState(fresh(symbol));
   }
 
-  // Drawings made on another device arrive once per symbol, if newer.
+  // Drawings made on another device arrive once per symbol, if newer — unless
+  // the user edited meanwhile, in which case local work always wins.
   useEffect(() => {
     let cancelled = false;
+    const pullSeq = editSeqRef.current;
     void pullDrawings(symbol).then((result) => {
       if (cancelled || result === null || result === "none") return;
+      if (!shouldApplyPulledDrawings(pullSeq, editSeqRef.current)) return;
       const incoming = sanitizeDrawings(result.drawings);
       markSynced(drawingsServerKey(symbol), result.updatedAt, incoming);
       write(symbol, incoming);
@@ -123,6 +140,7 @@ export function useDrawings(symbol: string): UseDrawingsResult {
 
   const add = useCallback((drawing: Drawing) => {
     editedRef.current = true;
+    editSeqRef.current += 1;
     setState((current) => ({
       ...current,
       drawings: [...current.drawings, drawing],
@@ -133,6 +151,7 @@ export function useDrawings(symbol: string): UseDrawingsResult {
 
   const replace = useCallback((drawing: Drawing, record = true) => {
     editedRef.current = true;
+    editSeqRef.current += 1;
     setState((current) => ({
       ...current,
       drawings: current.drawings.map((existing) =>
@@ -145,6 +164,7 @@ export function useDrawings(symbol: string): UseDrawingsResult {
 
   const beginChange = useCallback(() => {
     editedRef.current = true;
+    editSeqRef.current += 1;
     setState((current) => ({
       ...current,
       past: pushPast(current),
@@ -154,6 +174,7 @@ export function useDrawings(symbol: string): UseDrawingsResult {
 
   const remove = useCallback((id: string) => {
     editedRef.current = true;
+    editSeqRef.current += 1;
     setState((current) => ({
       ...current,
       drawings: current.drawings.filter((entry) => entry.id !== id),
@@ -164,6 +185,7 @@ export function useDrawings(symbol: string): UseDrawingsResult {
 
   const clear = useCallback(() => {
     editedRef.current = true;
+    editSeqRef.current += 1;
     setState((current) =>
       current.drawings.length === 0
         ? current
@@ -173,6 +195,7 @@ export function useDrawings(symbol: string): UseDrawingsResult {
 
   const undo = useCallback(() => {
     editedRef.current = true;
+    editSeqRef.current += 1;
     setState((current) => {
       const previous = current.past[current.past.length - 1];
       if (!previous) return current;
@@ -187,6 +210,7 @@ export function useDrawings(symbol: string): UseDrawingsResult {
 
   const redo = useCallback(() => {
     editedRef.current = true;
+    editSeqRef.current += 1;
     setState((current) => {
       const next = current.future[current.future.length - 1];
       if (!next) return current;
