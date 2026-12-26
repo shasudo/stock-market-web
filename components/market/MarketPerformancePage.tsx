@@ -39,6 +39,7 @@ import { PageHeader } from "@/components/ds";
 import { SearchInput } from "@/components/common/SearchInput";
 import { describeSyncFreshness } from "@/lib/utils";
 import {
+  resolveCurrentView,
   resolvePairView,
   type PairTabId,
   type PairViewId,
@@ -1869,14 +1870,7 @@ function MarketPageContent({
   // The 52-week and all-time tabs offer only the High/Low pair, so any other
   // view from the URL falls back to the High side and a button stays active.
   const isPairTab = activeTab === "52weeks" || activeTab === "all_time";
-  const currentView: ViewType =
-    isPairTab &&
-    rawView !== "gainers" &&
-    rawView !== "losers" &&
-    rawView !== "hitHigh" &&
-    rawView !== "hitLow"
-      ? "gainers"
-      : rawView;
+  const currentView: ViewType = resolveCurrentView(isPairTab, rawView);
 
   // Display names for the view switcher. On the pair tabs the buttons rank
   // the universe by period change (High/Low) or list fresh session hits.
@@ -2324,7 +2318,15 @@ function MarketPageContent({
             currentView === "hitLow")
             ? resolvePairView(activeTab as PairTabId, currentView as PairViewId)
             : null;
-        const filter = pairView ? pairView.filter : currentView === "all" ? "all" : currentView;
+        // Whitelist only — anything else fails backend validation.
+        const filter =
+          pairView || currentView === "all"
+            ? "all"
+            : currentView === "gainers" ||
+                currentView === "losers" ||
+                currentView === "unchanged"
+              ? currentView
+              : "all";
         // A sort on an added column only reaches the server while that
         // column is on the table and can be screened universe-wide.
         const sort = sortCol.includes(":")

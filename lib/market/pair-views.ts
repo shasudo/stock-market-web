@@ -13,6 +13,21 @@ export type PairTabId = "52weeks" | "all_time";
 
 export type PairViewId = "gainers" | "losers" | "hitHigh" | "hitLow";
 
+export type AnyView = "all" | "gainers" | "losers" | "unchanged" | "hitHigh" | "hitLow";
+
+/**
+ * Hit views only exist on the pair tabs. Anywhere else they fall back to the
+ * full list — sending them to the server as a day-mover filter would fail
+ * backend validation ("Invalid market query parameters").
+ */
+export function resolveCurrentView(isPairTab: boolean, rawView: AnyView): AnyView {
+  if (isPairTab) {
+    return rawView === "all" || rawView === "unchanged" ? "gainers" : rawView;
+  }
+  if (rawView === "hitHigh" || rawView === "hitLow") return "all";
+  return rawView;
+}
+
 export interface PairViewQuery {
   /** Button label in the segmented control. */
   readonly label: string;

@@ -1,6 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { resolvePairView } from "../../lib/market/pair-views";
+import {
+  resolveCurrentView,
+  resolvePairView,
+} from "../../lib/market/pair-views";
 
 describe("resolvePairView", () => {
   it("ranks the universe for High/Low without day filtering", () => {
@@ -22,6 +25,17 @@ describe("resolvePairView", () => {
 
     const lowHit = resolvePairView("52weeks", "hitLow");
     assert.equal(lowHit.screen, "low");
+  });
+
+  it("never leaks hit views onto other tabs", () => {
+    // A ?view=hitHigh URL followed by a tab switch must fall back to the
+    // full list; hitHigh is not a valid day-mover filter server-side.
+    assert.equal(resolveCurrentView(false, "hitHigh"), "all");
+    assert.equal(resolveCurrentView(false, "hitLow"), "all");
+    assert.equal(resolveCurrentView(false, "gainers"), "gainers");
+    assert.equal(resolveCurrentView(true, "hitHigh"), "hitHigh");
+    assert.equal(resolveCurrentView(true, "all"), "gainers");
+    assert.equal(resolveCurrentView(true, "unchanged"), "gainers");
   });
 
   it("uses the all-time column and labels on the all-time tab", () => {
