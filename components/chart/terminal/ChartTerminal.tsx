@@ -1532,6 +1532,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
   }, [lastIndex]);
 
   // ── layouts ────────────────────────────────────────────────────────────
+  const [activeLayoutName, setActiveLayoutName] = useState<string | null>(null);
   const saveLayout = useCallback(
     (name: string) => {
       const next = [
@@ -1540,6 +1541,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
       ];
       setLayouts(next);
       saveLayouts(next);
+      setActiveLayoutName(name);
       toast.success(`Layout "${name}" saved`);
     },
     [layouts, settings],
@@ -1551,6 +1553,7 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
       if (!layout) return;
       setActiveRange(null);
       setSettings(layout.settings);
+      setActiveLayoutName(name);
       toast.success(`Loaded "${name}"`);
     },
     [layouts],
@@ -1561,8 +1564,48 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
       const next = layouts.filter((entry) => entry.name !== name);
       setLayouts(next);
       saveLayouts(next);
+      setActiveLayoutName((current) => (current === name ? null : current));
     },
     [layouts],
+  );
+
+  const renameLayout = useCallback(
+    (name: string) => {
+      if (!activeLayoutName) return;
+      const trimmed = name.trim();
+      if (!trimmed || trimmed === activeLayoutName) return;
+      const next = layouts.map((entry) =>
+        entry.name === activeLayoutName
+          ? { ...entry, name: trimmed, savedAt: new Date().toISOString() }
+          : entry,
+      );
+      setLayouts(next);
+      saveLayouts(next);
+      setActiveLayoutName(trimmed);
+      toast.success(`Renamed layout to "${trimmed}"`);
+    },
+    [activeLayoutName, layouts],
+  );
+
+  const copyLayout = useCallback(
+    (name: string) => {
+      const source = layouts.find((entry) => entry.name === activeLayoutName);
+      if (!source) return;
+      const trimmed = name.trim() || `${source.name} copy`;
+      const next = [
+        ...layouts.filter((entry) => entry.name !== trimmed),
+        {
+          name: trimmed,
+          savedAt: new Date().toISOString(),
+          settings: source.settings,
+        },
+      ];
+      setLayouts(next);
+      saveLayouts(next);
+      setActiveLayoutName(trimmed);
+      toast.success(`Copied layout as "${trimmed}"`);
+    },
+    [activeLayoutName, layouts],
   );
 
   // ── screenshot, fullscreen, keyboard ───────────────────────────────────
@@ -1634,11 +1677,20 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
         event.preventDefault();
         if (event.shiftKey) drawings.redo();
         else drawings.undo();
+        return;
+      }
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === "s"
+      ) {
+        event.preventDefault();
+        if (activeLayoutName) saveLayout(activeLayoutName);
+        else toast("Open the Layouts menu and name this layout first.");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [drawings, chooseTool, searchMode]);
+  }, [drawings, chooseTool, searchMode, saveLayout, activeLayoutName]);
 
   // ── overlay values ─────────────────────────────────────────────────────
   const shownIndex =
@@ -1746,7 +1798,10 @@ export default function ChartTerminal({ symbol }: { readonly symbol: string }) {
         panelOpen={settings.panelOpen}
         onPanel={() => patchSettings({ panelOpen: !settings.panelOpen })}
         layouts={layouts}
+        activeLayoutName={activeLayoutName}
         onSaveLayout={saveLayout}
+        onRenameLayout={renameLayout}
+        onCopyLayout={copyLayout}
         onLoadLayout={loadLayout}
         onDeleteLayout={deleteLayout}
         showGrid={settings.showGrid}

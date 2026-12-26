@@ -7,9 +7,12 @@ import {
   Camera,
   Check,
   ChevronDown,
+  Copy,
+  FolderOpen,
   Fullscreen,
   LayoutTemplate,
   PanelRight,
+  Pencil,
   Plus,
   Redo2,
   Rewind,
@@ -87,7 +90,10 @@ interface TopToolbarProps {
   readonly panelOpen: boolean;
   readonly onPanel: () => void;
   readonly layouts: readonly SavedLayout[];
+  readonly activeLayoutName: string | null;
   readonly onSaveLayout: (name: string) => void;
+  readonly onRenameLayout: (name: string) => void;
+  readonly onCopyLayout: (name: string) => void;
   readonly onLoadLayout: (name: string) => void;
   readonly onDeleteLayout: (name: string) => void;
   readonly showGrid: boolean;
@@ -106,11 +112,13 @@ interface TopToolbarProps {
 function NamePrompt({
   placeholder,
   onSubmit,
+  defaultValue = "",
 }: {
   readonly placeholder: string;
   readonly onSubmit: (name: string) => void;
+  readonly defaultValue?: string;
 }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(defaultValue);
   return (
     <form
       className="flex items-center gap-1.5 px-3 py-2"
@@ -149,6 +157,10 @@ const SCALE_OPTIONS: readonly { id: ScaleMode; label: string }[] = [
 
 export default function TopToolbar(props: TopToolbarProps) {
   const [customMinutes, setCustomMinutes] = useState("");
+  const [layoutPrompt, setLayoutPrompt] = useState<
+    null | { mode: "save" | "rename" | "copy" }
+  >(null);
+  const [layoutListOpen, setLayoutListOpen] = useState(true);
   const preset = TIMEFRAME_OPTIONS.find(
     (option) => option.id === props.timeframe,
   );
@@ -460,45 +472,119 @@ export default function TopToolbar(props: TopToolbarProps) {
       >
         {(close) => (
           <div className="w-64">
-            <MenuLabel>Saved layouts</MenuLabel>
-            {props.layouts.length === 0 && (
-              <p className="px-3 py-1.5 text-[12px] text-muted-foreground">
-                Save the chart type, timeframe and view options.
-              </p>
-            )}
-            {props.layouts.map((layout) => (
-              <div
-                key={layout.name}
-                className="flex items-center hover:bg-muted"
-              >
-                <MenuItem
-                  className="flex-1"
-                  onClick={() => {
-                    props.onLoadLayout(layout.name);
+            <MenuItem
+              onClick={() => {
+                if (props.activeLayoutName) {
+                  props.onSaveLayout(props.activeLayoutName);
+                  setLayoutPrompt(null);
+                  close();
+                } else {
+                  setLayoutPrompt({ mode: "save" });
+                }
+              }}
+            >
+              <Save className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              {props.activeLayoutName
+                ? `Save layout "${props.activeLayoutName}"`
+                : "Save layout"}
+              <kbd className="ml-auto rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-[10px] font-semibold text-muted-foreground">
+                Ctrl+S
+              </kbd>
+            </MenuItem>
+            <MenuItem
+              disabled={!props.activeLayoutName}
+              onClick={() => setLayoutPrompt({ mode: "rename" })}
+            >
+              <Pencil className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              Rename…
+            </MenuItem>
+            <MenuItem
+              disabled={!props.activeLayoutName}
+              onClick={() => setLayoutPrompt({ mode: "copy" })}
+            >
+              <Copy className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              Make a copy…
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                setLayoutPrompt(null);
+                setLayoutListOpen((open) => !open);
+              }}
+            >
+              <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              Open layout…
+            </MenuItem>
+            {layoutPrompt && (
+              <div className="border-t border-border">
+                <NamePrompt
+                  key={`${layoutPrompt.mode}-${props.activeLayoutName ?? "new"}`}
+                  placeholder={
+                    layoutPrompt.mode === "rename"
+                      ? "New layout name"
+                      : "Layout name"
+                  }
+                  defaultValue={
+                    layoutPrompt.mode === "rename"
+                      ? (props.activeLayoutName ?? "")
+                      : layoutPrompt.mode === "copy"
+                        ? `${props.activeLayoutName ?? "Layout"} copy`
+                        : ""
+                  }
+                  onSubmit={(name) => {
+                    if (layoutPrompt.mode === "rename") {
+                      props.onRenameLayout(name);
+                    } else if (layoutPrompt.mode === "copy") {
+                      props.onCopyLayout(name);
+                    } else {
+                      props.onSaveLayout(name);
+                    }
+                    setLayoutPrompt(null);
                     close();
                   }}
-                >
-                  <span className="truncate">{layout.name}</span>
-                </MenuItem>
-                <button
-                  type="button"
-                  aria-label={`Delete layout ${layout.name}`}
-                  onClick={() => props.onDeleteLayout(layout.name)}
-                  className="mr-2 rounded p-1 text-muted-foreground hover:text-error"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                />
               </div>
-            ))}
-            <div className="mt-1 border-t border-border">
-              <NamePrompt
-                placeholder="Layout name"
-                onSubmit={(name) => {
-                  props.onSaveLayout(name);
-                  close();
-                }}
-              />
-            </div>
+            )}
+            {layoutListOpen && (
+              <>
+                <MenuLabel>Saved layouts</MenuLabel>
+                {props.layouts.length === 0 && (
+                  <p className="px-3 py-1.5 text-[12px] text-muted-foreground">
+                    Save the chart type, timeframe and view options.
+                  </p>
+                )}
+                {props.layouts.map((layout) => (
+                  <div
+                    key={layout.name}
+                    className="flex items-center hover:bg-muted"
+                  >
+                    <MenuItem
+                      className="flex-1"
+                      onClick={() => {
+                        props.onLoadLayout(layout.name);
+                        setLayoutPrompt(null);
+                        close();
+                      }}
+                    >
+                      <span className="truncate">
+                        {layout.name === props.activeLayoutName ? (
+                          <strong>{layout.name}</strong>
+                        ) : (
+                          layout.name
+                        )}
+                      </span>
+                    </MenuItem>
+                    <button
+                      type="button"
+                      aria-label={`Delete layout ${layout.name}`}
+                      onClick={() => props.onDeleteLayout(layout.name)}
+                      className="mr-2 rounded p-1 text-muted-foreground hover:text-error"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         )}
       </Menu>

@@ -1,10 +1,23 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, GripVertical, Star } from "lucide-react";
 import { getToolDefinition, type DrawingType } from "@/lib/chart/drawings";
 import { ToolIcon } from "./tool-icons";
 import { ToolbarButton } from "./ui";
+import { parseFavoritesBarPlacement } from "./favorites-bar-state";
+
+const STORAGE_KEY = "gainstox:chart:favorites-bar";
+
+function readPlacement(): { x: number; y: number; collapsed: boolean } {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { x: 0, y: 0, collapsed: false };
+    return parseFavoritesBarPlacement(JSON.parse(raw));
+  } catch {
+    return { x: 0, y: 0, collapsed: false };
+  }
+}
 
 interface FavoritesBarProps {
   readonly tools: readonly DrawingType[];
@@ -20,13 +33,32 @@ export default function FavoritesBar({
   onPick,
   onRemove,
 }: FavoritesBarProps) {
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const [collapsed, setCollapsed] = useState(false);
+  const [offset, setOffset] = useState(() => {
+    const saved = typeof window === "undefined" ? null : readPlacement();
+    return { x: saved?.x ?? 0, y: saved?.y ?? 0 };
+  });
+  const [collapsed, setCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return readPlacement().collapsed;
+  });
   const dragRef = useRef<{
     x: number;
     y: number;
     origin: { x: number; y: number };
   } | null>(null);
+
+  // Persist every move and toggle so the bar is exactly where it was left,
+  // across refreshes, symbol switches and remounts.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ ...offset, collapsed }),
+      );
+    } catch {
+      // Storage full or blocked: the bar still works for this session.
+    }
+  }, [offset, collapsed]);
 
   if (tools.length === 0) return null;
 
