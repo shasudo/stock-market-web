@@ -344,6 +344,11 @@ const SECTIONS: Section[] = [
         icon: TrendingDown,
       },
       { href: "/preview/portfolio", label: "Portfolio", icon: Briefcase },
+      {
+        href: "/preview/streaks",
+        label: "Streaks Analysis",
+        icon: Activity,
+      },
     ],
   },
 ];
