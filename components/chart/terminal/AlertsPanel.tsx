@@ -13,6 +13,7 @@ import {
   readPausedIds,
   removeLocalAlert,
   setAlertPaused,
+  setAlertPausedRemote,
   type ChartAlert,
 } from "./alerts";
 
@@ -35,11 +36,13 @@ function RowButton({
   label,
   onClick,
   danger,
+  disabled,
   children,
 }: {
   label: string;
   onClick: () => void;
   danger?: boolean;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -48,7 +51,8 @@ function RowButton({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`rounded p-1.5 hover:bg-muted ${
+      disabled={disabled}
+      className={`rounded p-1.5 hover:bg-muted disabled:opacity-40 ${
         danger
           ? "text-muted-foreground hover:text-error"
           : "text-muted-foreground hover:text-foreground"
@@ -84,7 +88,7 @@ export default function AlertsPanel({
       alert,
       local,
       key: `${local ? "L" : "S"}:${alert.id}`,
-      paused: pausedIds.has(alert.id),
+      paused: local ? pausedIds.has(alert.id) : alert.status === "paused",
     });
     const all: Row[] = [
       ...alerts.map((alert) => withPaused(alert, false)),
@@ -139,10 +143,21 @@ export default function AlertsPanel({
     onChanged();
   };
 
+  const [mutatingId, setMutatingId] = useState<string | null>(null);
   const togglePaused = (row: Row): void => {
     const next = !row.paused;
-    setAlertPaused(row.alert.id, next);
-    setPausedIds(readPausedIds());
+    if (row.local) {
+      setAlertPaused(row.alert.id, next);
+      setPausedIds(readPausedIds());
+      return;
+    }
+    setMutatingId(row.key);
+    void setAlertPausedRemote(row.alert.id, next)
+      .then(() => onChanged())
+      .catch((error: unknown) => {
+        toast.error(getAxiosErrorMessage(error, "Unable to update alert"));
+      })
+      .finally(() => setMutatingId(null));
   };
 
   const allSelected =
@@ -283,6 +298,7 @@ export default function AlertsPanel({
                     <RowButton
                       label={paused ? "Resume alert" : "Pause alert"}
                       onClick={() => togglePaused(row)}
+                      disabled={mutatingId === row.key}
                     >
                       {paused ? (
                         <Play className="h-3.5 w-3.5" />

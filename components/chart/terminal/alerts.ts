@@ -10,17 +10,19 @@ export interface ChartAlert {
   readonly tradingSymbol: string;
   readonly targetPrice: number;
   readonly direction: "above" | "below";
-  readonly status: "active" | "triggered";
+  readonly status: "active" | "paused" | "triggered";
 }
 
-function isChartAlert(value: unknown): value is ChartAlert {
+export function isChartAlert(value: unknown): value is ChartAlert {
   return (
     isRecord(value) &&
     typeof value.id === "string" &&
     typeof value.tradingSymbol === "string" &&
     typeof value.targetPrice === "number" &&
     (value.direction === "above" || value.direction === "below") &&
-    (value.status === "active" || value.status === "triggered")
+    (value.status === "active" ||
+      value.status === "paused" ||
+      value.status === "triggered")
   );
 }
 
@@ -55,6 +57,17 @@ export async function createAlert(input: {
 
 export async function deleteAlert(id: string): Promise<void> {
   await apiClient.delete("/api/alerts", { data: { id } });
+}
+
+/**
+ * Suspends evaluation (paused) or re-arms (active) a server alert.
+ * Throws on network failure or when the alert already triggered.
+ */
+export async function setAlertPausedRemote(
+  id: string,
+  paused: boolean,
+): Promise<void> {
+  await apiClient.patch("/api/alerts/pause", { id, paused });
 }
 
 /** Price condition for an alert. The server stores above/below; crossing is client-side. */
