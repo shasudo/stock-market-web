@@ -349,6 +349,11 @@ const SECTIONS: Section[] = [
         label: "Streaks Analysis",
         icon: Activity,
       },
+      {
+        href: "/preview/sector-rotation",
+        label: "Sector Rotation",
+        icon: Repeat,
+      },
     ],
   },
 ];
