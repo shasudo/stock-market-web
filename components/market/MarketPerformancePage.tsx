@@ -3431,6 +3431,13 @@ function MarketPageContent({
             newestDirection(divergenceBySymbol[s.tradingSymbol ?? ""]) === direction,
         );
       }
+      // Renumber sequentially: client-side divergence filtering leaves gaps
+      // in the server-assigned ranks, so show clean 1..N numbering per page.
+      const base = (currentPage - 1) * pagination.pageSize;
+      data = data.map((s, i) => {
+        const serial = String(base + i + 1);
+        return s.id === serial ? s : { ...s, id: serial };
+      });
     }
     return data;
   }, [
@@ -3445,6 +3452,8 @@ function MarketPageContent({
     strategyMatches,
     divergenceBySymbol,
     direction,
+    currentPage,
+    pagination.pageSize,
   ]);
 
   const handleRefresh = () => {
