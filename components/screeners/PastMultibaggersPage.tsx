@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -18,6 +18,7 @@ import { SearchInput } from "@/components/common/SearchInput";
 import apiClient, { isSuccessfulApiResponse } from "@/lib/api-client";
 import { unwrapApiEnvelope } from "@/lib/api-envelope";
 import { formatMarketCap } from "@/lib/format";
+import { normalizeShareholdingQuarter } from "@/lib/shareholding-pattern/normalize";
 
 type PeriodId = "1Y" | "3Y" | "5Y" | "10Y" | "MAX" | "CUSTOM";
 
@@ -46,7 +47,7 @@ interface LiveStock {
   readonly ath?: number;
   readonly atl?: number;
   readonly customPreClose?: number | null;
-  readonly percentChanges: Record<string, number | null>;
+  readonly percentChanges?: Record<string, number | null> | null;
 }
 
 interface MultibaggerRow {
@@ -107,7 +108,14 @@ function isLiveStock(value: unknown): value is LiveStock {
 }
 
 function toRow(stock: LiveStock, pctKey: string, period: PeriodId): MultibaggerRow {
-  const pct = stock.percentChanges[pctKey] ?? null;
+  const pctMap =
+    stock.percentChanges !== null &&
+    typeof stock.percentChanges === "object" &&
+    !Array.isArray(stock.percentChanges)
+      ? stock.percentChanges
+      : ({} as Record<string, number | null>);
+  const rawPct = pctMap[pctKey];
+  const pct = typeof rawPct === "number" && Number.isFinite(rawPct) ? rawPct : null;
   let start: number | null = null;
   if (period === "CUSTOM" && typeof stock.customPreClose === "number" && stock.customPreClose > 0) {
     start = stock.customPreClose;
@@ -165,18 +173,25 @@ type SortKey =
   | "peakPrice"
   | "returnMultiple";
 
-const COLUMNS: readonly { key: SortKey; label: string; numeric: boolean }[] = [
-  { key: "company", label: "Company", numeric: false },
-  { key: "sector", label: "Sector", numeric: false },
-  { key: "industry", label: "Industry", numeric: false },
-  { key: "equityShares", label: "No. of Equity Shares", numeric: true },
-  { key: "promoter", label: "Promoter %", numeric: true },
-  { key: "startPrice", label: "Price Action (Pre-Momentum)", numeric: true },
-  { key: "avgStartPrice", label: "Avg Price At Start", numeric: true },
-  { key: "mcapStart", label: "M Cap (Start)", numeric: true },
-  { key: "mcapPeak", label: "M Cap (Peak)", numeric: true },
-  { key: "peakPrice", label: "Peak Price", numeric: true },
-  { key: "returnMultiple", label: "Return", numeric: true },
+interface ColumnDef {
+  readonly key: SortKey | "period";
+  readonly label: string;
+  readonly sortable: boolean;
+}
+
+const COLUMNS: readonly ColumnDef[] = [
+  { key: "company", label: "Company", sortable: true },
+  { key: "sector", label: "Sector", sortable: true },
+  { key: "industry", label: "Industry", sortable: true },
+  { key: "equityShares", label: "No. of Equity Shares", sortable: true },
+  { key: "promoter", label: "Promoter %", sortable: true },
+  { key: "startPrice", label: "Price Action (Pre-Momentum)", sortable: true },
+  { key: "avgStartPrice", label: "Avg Price At Start", sortable: true },
+  { key: "mcapStart", label: "M Cap (Start)", sortable: true },
+  { key: "mcapPeak", label: "M Cap (Peak)", sortable: true },
+  { key: "period", label: "Momentum Period", sortable: false },
+  { key: "peakPrice", label: "Peak Price", sortable: true },
+  { key: "returnMultiple", label: "Return", sortable: true },
 ];
 
 function todayIso(): string {
@@ -202,10 +217,14 @@ function PastMultibaggersContent() {
   const [error, setError] = useState<string | null>(null);
   const [promoters, setPromoters] = useState<Record<string, number | null>>({});
   const [promoterLoading, setPromoterLoading] = useState<Record<string, boolean>>({});
+  const [pagePromotersLoading, setPagePromotersLoading] = useState(false);
+  const requestIdRef = useRef(0);
 
   const activePctKey = PERIODS.find((p) => p.id === period)?.pctKey ?? "% 5Y Chag";
 
   const load = useCallback(async () => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setRefreshing(true);
     setError(null);
     try {
@@ -231,10 +250,13 @@ function PastMultibaggersContent() {
         throw new Error("The market-data service returned an invalid response.");
       }
       const firstStocks = (firstData as { stocks: unknown[] }).stocks.filter(isLiveStock);
-      const totalPages = Math.min(
-        Number((firstData as { pagination?: { totalPages?: unknown } }).pagination?.totalPages ?? 1),
-        MAX_LIVE_PAGES,
-      );
+      const rawPages = (firstData as { pagination?: { totalPages?: unknown } }).pagination?.totalPages;
+      const parsedPages =
+        typeof rawPages === "number" && Number.isSafeInteger(rawPages) && rawPages >= 1
+          ? rawPages
+          : 1;
+      const totalPages = Math.min(parsedPages, MAX_LIVE_PAGES);
+      if (requestIdRef.current !== requestId) return;
       const all = [...firstStocks];
       const rest = await Promise.all(
         Array.from({ length: Math.max(0, totalPages - 1) }, (_, i) => i + 2).map(async (p) => {
@@ -248,6 +270,7 @@ function PastMultibaggersContent() {
           return [];
         }),
       );
+      if (requestIdRef.current !== requestId) return;
       for (const chunk of rest) all.push(...chunk);
       setStocks(all);
       const sync =
@@ -259,10 +282,13 @@ function PastMultibaggersContent() {
       setLastSyncAt(sync);
       setPage(1);
     } catch (e) {
+      if (requestIdRef.current !== requestId) return;
       setError(e instanceof Error ? e.message : "Live market data is temporarily unavailable.");
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (requestIdRef.current === requestId) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [period, from, to]);
 
@@ -349,19 +375,48 @@ function PastMultibaggersContent() {
       const data: unknown = isSuccessfulApiResponse(res.data) ? res.data.data : null;
       let value: number | null = null;
       if (data !== null && typeof data === "object" && Array.isArray((data as { quarters?: unknown }).quarters)) {
-        const quarters = (data as { quarters: unknown[] }).quarters;
-        const latest = quarters[quarters.length - 1] as Record<string, unknown> | undefined;
-        if (latest && typeof latest.promoters === "number" && Number.isFinite(latest.promoters)) {
-          value = latest.promoters;
+        const quarters = (data as { quarters: unknown[] }).quarters
+          .map(normalizeShareholdingQuarter)
+          .filter((q): q is NonNullable<typeof q> => q !== null);
+        for (let i = quarters.length - 1; i >= 0; i -= 1) {
+          if (quarters[i].promoters !== null) {
+            value = quarters[i].promoters;
+            break;
+          }
         }
       }
       setPromoters((p) => ({ ...p, [symbol]: value }));
     } catch {
-      setPromoters((p) => ({ ...p, [symbol]: null }));
+      setPromoters((p) => {
+        const next = { ...p };
+        delete next[symbol];
+        return next;
+      });
     } finally {
       setPromoterLoading((p) => ({ ...p, [symbol]: false }));
     }
   }, []);
+
+  const loadPagePromoters = useCallback(async () => {
+    const missing = visible
+      .map((r) => r.symbol)
+      .filter((s) => promoters[s] === undefined && !promoterLoading[s]);
+    if (missing.length === 0 || pagePromotersLoading) return;
+    setPagePromotersLoading(true);
+    try {
+      const queue = [...missing];
+      await Promise.all(
+        Array.from({ length: 4 }, async () => {
+          while (queue.length > 0) {
+            const next = queue.shift();
+            if (next) await loadPromoter(next);
+          }
+        }),
+      );
+    } finally {
+      setPagePromotersLoading(false);
+    }
+  }, [visible, promoters, promoterLoading, pagePromotersLoading, loadPromoter]);
 
   const exportCsv = (): void => {
     const header = [
@@ -472,7 +527,14 @@ function PastMultibaggersContent() {
         </div>
 
         <div className="mt-3 grid gap-3 md:grid-cols-4">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search company or symbol..." />
+          <SearchInput
+            value={search}
+            onChange={(v) => {
+              setSearch(v);
+              setPage(1);
+            }}
+            placeholder="Search company or symbol..."
+          />
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             Sector
             <select
@@ -544,41 +606,45 @@ function PastMultibaggersContent() {
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
         <table className="w-full min-w-[1400px] border-collapse text-xs">
-          <thead>
-            <tr className="bg-orange-500 text-white">
-              <th className="border px-2 py-2 text-left font-bold" rowSpan={2}>
+          <thead className="sticky top-0 z-10 shadow-md">
+            <tr className="text-white">
+              <th className="border bg-orange-500 px-2 py-2 text-left font-bold" rowSpan={2}>
                 S No
               </th>
-              <th className="border px-2 py-1 text-center font-bold" colSpan={5}>
+              <th className="border bg-orange-500 px-2 py-1 text-center font-bold" colSpan={5}>
                 Brief Details of the Company
               </th>
-              <th className="border px-2 py-1 text-center font-bold" colSpan={3}>
+              <th className="border bg-orange-500 px-2 py-1 text-center font-bold" colSpan={3}>
                 Pre - Momentum Price details
               </th>
-              <th className="border px-2 py-1 text-center font-bold" colSpan={4}>
+              <th className="border bg-orange-500 px-2 py-1 text-center font-bold" colSpan={4}>
                 Post - Momentum Price details
               </th>
             </tr>
-            <tr className="bg-orange-500/90 text-white">
+            <tr className="text-white">
               {COLUMNS.map((c) => (
-                <th key={c.key} className="border px-2 py-2 font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => toggleSort(c.key)}
-                    className="inline-flex items-center gap-1 hover:underline"
-                    title={`Sort by ${c.label}`}
-                  >
-                    {c.label}
-                    {sortKey === c.key ? (
-                      sortDir === "asc" ? (
-                        <ArrowUp className="h-3 w-3" />
+                <th key={c.key} className="border bg-orange-600 px-2 py-2 font-semibold">
+                  {c.sortable ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleSort(c.key as SortKey)}
+                      className="inline-flex items-center gap-1 hover:underline"
+                      title={`Sort by ${c.label}`}
+                    >
+                      {c.label}
+                      {sortKey === c.key ? (
+                        sortDir === "asc" ? (
+                          <ArrowUp className="h-3 w-3" />
+                        ) : (
+                          <ArrowDown className="h-3 w-3" />
+                        )
                       ) : (
-                        <ArrowDown className="h-3 w-3" />
-                      )
-                    ) : (
-                      <ArrowUpDown className="h-3 w-3 opacity-60" />
-                    )}
-                  </button>
+                        <ArrowUpDown className="h-3 w-3 opacity-60" />
+                      )}
+                    </button>
+                  ) : (
+                    <span title={c.label}>{c.label}</span>
+                  )}
                 </th>
               ))}
             </tr>
@@ -588,7 +654,7 @@ function PastMultibaggersContent() {
               const prom = promoters[r.symbol];
               const loadingProm = promoterLoading[r.symbol] === true;
               return (
-                <tr key={r.symbol} className="border-t border-border hover:bg-muted/40">
+                <tr key={r.symbol} className="border-t border-border even:bg-muted/30 hover:bg-muted/40">
                   <td className="px-2 py-2 tabular-nums text-muted-foreground">
                     {(safePage - 1) * PAGE_SIZE + i + 1}
                   </td>
@@ -611,6 +677,8 @@ function PastMultibaggersContent() {
                   <td className="px-2 py-2 text-right tabular-nums">
                     {typeof prom === "number" ? (
                       `${prom.toFixed(2)}%`
+                    ) : prom === null ? (
+                      <span title="No promoter filing found for this symbol">—</span>
                     ) : (
                       <button
                         type="button"
@@ -635,7 +703,7 @@ function PastMultibaggersContent() {
                   </td>
                   <td className="px-2 py-2 text-right tabular-nums">{period === "CUSTOM" ? `${from}→${to}` : period}</td>
                   <td className="px-2 py-2 text-right tabular-nums font-semibold">{formatPrice(r.peakPrice)}</td>
-                  <td className="px-2 py-2 text-right tabular-nums font-bold text-emerald-600">
+                  <td className="px-2 py-2 text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
                     {formatMultiple(r.returnMultiple)}
                     {r.returnPct !== null ? (
                       <span className="ml-1 font-normal text-muted-foreground">
@@ -662,6 +730,15 @@ function PastMultibaggersContent() {
           {sorted.length.toLocaleString("en-IN")} stocks · page {safePage} of {totalPages}
         </span>
         <span className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void loadPagePromoters()}
+            disabled={pagePromotersLoading}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold hover:text-foreground disabled:opacity-50"
+            title="Load promoter % for every row on this page"
+          >
+            {pagePromotersLoading ? "Loading…" : "Promoters on page"}
+          </button>
           <button
             type="button"
             onClick={exportCsv}
