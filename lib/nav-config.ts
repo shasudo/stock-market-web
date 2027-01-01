@@ -74,6 +74,7 @@ export const screenersLinks = {
     ],
     candlestickPatterns: [
       { href: "/screeners/vgsreddy-strategies", label: "VGS Reddy Screener" },
+      { href: "/screeners/past-multibaggers", label: "Past Multibaggers" },
     ],
     chartPatterns: [] as NavLinkItem[],
     drawingTools: [] as NavLinkItem[],

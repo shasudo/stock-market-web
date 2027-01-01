@@ -311,6 +311,11 @@ const SECTIONS: Section[] = [
         label: "VGS Reddy",
         icon: Star,
       },
+      {
+        href: "/screeners/past-multibaggers",
+        label: "Past Multibaggers",
+        icon: Star,
+      },
     ],
   },
   {
