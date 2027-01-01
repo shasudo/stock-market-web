@@ -311,11 +311,6 @@ const SECTIONS: Section[] = [
         label: "VGS Reddy",
         icon: Star,
       },
-      {
-        href: "/screeners/past-multibaggers",
-        label: "Past Multibaggers",
-        icon: Star,
-      },
     ],
   },
   {
@@ -358,6 +353,11 @@ const SECTIONS: Section[] = [
         href: "/preview/sector-rotation",
         label: "Sector Rotation",
         icon: Repeat,
+      },
+      {
+        href: "/screeners/past-multibaggers",
+        label: "Past Multibaggers",
+        icon: Star,
       },
     ],
   },
