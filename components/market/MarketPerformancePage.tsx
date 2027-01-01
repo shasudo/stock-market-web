@@ -4691,27 +4691,21 @@ function MarketPageContent({
                     >
                       Bearish ({bearishCount})
                     </button>
-                    <span className="flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    <label className="flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold text-muted-foreground">
                       Strategy
-                    </span>
-                    {RSI_STRATEGY_OPTIONS.map((o) => {
-                      const isActiveStrategy = strategy === o.id;
-                      return (
-                        <button
-                          key={o.id}
-                          onClick={() => setStrategy(o.id)}
-                          aria-pressed={isActiveStrategy}
-                          title={`Show ${o.label} divergences`}
-                          className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
-                            isActiveStrategy
-                              ? "bg-primary text-primary-foreground shadow-xs"
-                              : "text-muted-foreground hover:bg-muted"
-                          }`}
-                        >
-                          {o.label}
-                        </button>
-                      );
-                    })}
+                      <select
+                        value={strategy}
+                        onChange={(e) => setStrategy(e.target.value as RsiStrategy)}
+                        aria-label="Divergence strategy"
+                        className="h-7 rounded-md border border-border bg-background px-1.5 text-xs font-bold text-foreground"
+                      >
+                        {RSI_STRATEGY_OPTIONS.map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </>
                 ) : (
                   <>
