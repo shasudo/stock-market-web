@@ -88,6 +88,14 @@ import {
 import { StockActionsMenu } from "@/components/common/StockActionsMenu";
 import PatternCompaniesDialog from "@/components/PatternCompaniesDialog";
 import {
+  detectDivergences,
+  newestDirection,
+  type DivergenceDirection,
+  type DivergenceResult,
+  type RsiCandle,
+} from "@/lib/market/rsi-divergence";
+import { fetchHistoricalData } from "@/lib/market-data/historical-data-client";
+import {
   candlestickMatchesForRow,
   combinePatternMatches,
   injectConsolidatedCandlestickValues,
@@ -303,6 +311,49 @@ const STANDARD_TOGGLEABLE_COLUMNS = [
 
 const csvEscape = (value: string): string =>
   /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+
+/** Divergence sub-columns, always visible on the RSI page (newest first). */
+const DIVERGENCE_COLUMN_PAIRS: readonly (readonly [string, string])[] = [
+  ["1st Price Low", "1st RSI Low"],
+  ["2nd Lower Low", "2nd Lower High"],
+  ["3rd Lower Low", "3rd Lower High"],
+];
+
+const DIVERGENCE_COLUMNS: readonly string[] = DIVERGENCE_COLUMN_PAIRS.flat();
+
+const DIVERGENCE_COLUMN_SET = new Set<string>(DIVERGENCE_COLUMNS);
+
+type RsiStrategy = "regular" | "hidden" | "dhlh";
+
+const RSI_STRATEGY_OPTIONS: readonly { id: RsiStrategy; label: string }[] = [
+  { id: "regular", label: "Regular" },
+  { id: "hidden", label: "Hidden" },
+  { id: "dhlh", label: "DHLH" },
+];
+
+interface DivergenceCellData {
+  readonly text: string;
+  readonly csv: string;
+  readonly title: string;
+  readonly direction: DivergenceDirection | null;
+  readonly pending: boolean;
+}
+
+const PENDING_DIVERGENCE_CELL: DivergenceCellData = {
+  text: "…",
+  csv: "",
+  title: "Computing RSI divergence for this stock…",
+  direction: null,
+  pending: true,
+};
+
+const EMPTY_DIVERGENCE_CELL: DivergenceCellData = {
+  text: "—",
+  csv: "",
+  title: "No divergence of this type found here",
+  direction: null,
+  pending: false,
+};
 
 /**
  * Everything a single timeframe tab (Today/Intraday/Days/Weeks/Months/
@@ -756,11 +807,28 @@ function renderBaseCell(
   displayedPercentChange: number,
   candlestick?: PatternCellData,
   chartPatterns?: PatternCellData,
+  divergence?: DivergenceCellData,
 ) {
   const cls =
     "px-2 py-1 text-foreground text-xs border-r border-border whitespace-nowrap";
   const price = (value: number | undefined) =>
     value !== undefined ? value.toFixed(2) : "—";
+
+  if (divergence) {
+    const dirClass =
+      divergence.direction === "bullish"
+        ? "text-success dark:text-emerald-400"
+        : divergence.direction === "bearish"
+          ? "text-error dark:text-rose-400"
+          : "text-muted-foreground";
+    return (
+      <td key={col} className={`${cls} text-center`} title={divergence.title}>
+        <span className={`font-semibold tabular-nums ${dirClass}`}>
+          {divergence.text}
+        </span>
+      </td>
+    );
+  }
 
   switch (col) {
     case "S No":
@@ -1361,6 +1429,8 @@ const StockTable = ({
   onChartPatternFilterChange,
   chartPatternCellForStock,
   patternScopeText = "",
+  divergenceCells,
+  divergencePendingSymbols,
 }: {
   data: StockData[];
   baseColumns: string[];
@@ -1393,7 +1463,21 @@ const StockTable = ({
   chartPatternCellForStock?: (stock: StockData) => PatternCellData;
   /** Which timeframes and stocks the filter menu counts cover. */
   patternScopeText?: string;
+  /** RSI divergence cells by symbol then column id (RSI page only). */
+  divergenceCells?: Readonly<Record<string, Readonly<Record<string, DivergenceCellData>>>>;
+  /** Symbols whose divergence is still computing (RSI page only). */
+  divergencePendingSymbols?: ReadonlySet<string>;
 }) => {
+  const divergenceFor = (
+    symbol: string | undefined,
+    col: string,
+  ): DivergenceCellData | undefined => {
+    if (!symbol || !DIVERGENCE_COLUMN_SET.has(col)) return undefined;
+    const perSymbol = divergenceCells?.[symbol];
+    if (perSymbol?.[col]) return perSymbol[col];
+    if (divergencePendingSymbols?.has(symbol)) return PENDING_DIVERGENCE_CELL;
+    return EMPTY_DIVERGENCE_CELL;
+  };
   const renderHitCell = (stock: StockData) => {
     if (stock.hit52High) {
       return (
@@ -1658,6 +1742,7 @@ const StockTable = ({
                         col === "Chart Patterns"
                           ? chartPatternCellForStock?.(stock)
                           : undefined,
+                        divergenceFor(stock.tradingSymbol, col),
                       ),
                     )}
                     {visibleColumns.map((col) => {
@@ -1790,6 +1875,9 @@ function MarketPageContent({
   visibleTabs,
   tabLabels,
   extraHiddenColumns,
+  extraToggleableColumns,
+  rsiDirectionViews,
+  rsiStrategyFilter,
   pageTitle,
   pageDescription,
 }: {
@@ -1804,6 +1892,12 @@ function MarketPageContent({
   tabLabels?: Readonly<Record<string, string>>;
   /** Drop these base columns in addition to the pattern columns. */
   extraHiddenColumns?: readonly string[];
+  /** Extra show/hide checkboxes in the column menu (e.g. LTP/Change/%Change). */
+  extraToggleableColumns?: readonly string[];
+  /** Replace the All/Gainers/Losers/Unchanged switch with Bullish/Bearish. */
+  rsiDirectionViews?: boolean;
+  /** RSI divergence columns + Strategy filter (RSI page only). */
+  rsiStrategyFilter?: boolean;
   /** Override the vgs-theme page header (default: Total Market Performance). */
   pageTitle?: string;
   pageDescription?: string;
@@ -1869,6 +1963,13 @@ function MarketPageContent({
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [direction, setDirection] = useState<DivergenceDirection>("bullish");
+  const [strategy, setStrategy] = useState<RsiStrategy>("hidden");
+  const [divergenceBySymbol, setDivergenceBySymbol] = useState<
+    Record<string, DivergenceResult>
+  >({});
+  const [divergencePending, setDivergencePending] = useState(false);
+  const divergenceCacheRef = useRef(new Map<string, DivergenceResult>());
 
   const activeTab = settings.activeTab;
   const setActiveTab = useCallback(
@@ -2270,12 +2371,19 @@ function MarketPageContent({
       hidePatternColumns,
       candlestickPatternFilter.length,
     );
-  const activeBaseColumns = (isTodayTab ? todayBaseColumns : standardBaseColumns).filter(
-    keepBaseColumn,
-  );
-  const activeToggleableBaseColumns = (
-    isTodayTab ? TODAY_TOGGLEABLE_COLUMNS : STANDARD_TOGGLEABLE_COLUMNS
-  ).filter(keepBaseColumn);
+  const showDivergenceColumns = Boolean(rsiStrategyFilter) && isTodayTab;
+  const activeBaseColumns = [
+    ...(isTodayTab ? todayBaseColumns : standardBaseColumns).filter(
+      keepBaseColumn,
+    ),
+    ...(showDivergenceColumns ? DIVERGENCE_COLUMNS : []),
+  ];
+  const activeToggleableBaseColumns = [
+    ...(isTodayTab ? TODAY_TOGGLEABLE_COLUMNS : STANDARD_TOGGLEABLE_COLUMNS).filter(
+      keepBaseColumn,
+    ),
+    ...(extraToggleableColumns ?? []),
+  ];
   const currentColumns = isTodayTab
     ? []
     : columnsByPeriod[activeTab as TimePeriod | SubTab] || [];
@@ -2543,6 +2651,99 @@ function MarketPageContent({
     fetchMarketData(page);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  // RSI divergence: compute hidden/regular divergences for the visible page
+  // from 3 months of daily candles, cached by symbol for the session.
+  useEffect(() => {
+    if (!rsiStrategyFilter || !isTodayTab) return;
+    const symbols = Array.from(
+      new Set(
+        stockData
+          .map((s) => s.tradingSymbol)
+          .filter((s): s is string => typeof s === "string" && s.length > 0),
+      ),
+    ).filter((s) => !divergenceCacheRef.current.has(s));
+    if (symbols.length === 0) return;
+    let cancelled = false;
+    setDivergencePending(true);
+    const groups: string[][] = [];
+    for (let i = 0; i < symbols.length; i += 8) {
+      groups.push(symbols.slice(i, i + 8));
+    }
+    const run = async () => {
+      const merged: Record<string, DivergenceResult> = {};
+      for (let i = 0; i < groups.length; i += 3) {
+        if (cancelled) return;
+        const batch = await Promise.all(
+          groups.slice(i, i + 3).map(async (group) => {
+            try {
+              const response = await fetchHistoricalData({
+                exchange: "Merged",
+                fnoOnly: false,
+                sectors: [],
+                industries: [],
+                symbols: group,
+                period: "3m",
+                page: 1,
+                pageSize: 500,
+                sort: "date",
+                order: "asc",
+              });
+              return response.rows;
+            } catch {
+              return [];
+            }
+          }),
+        );
+        if (cancelled) return;
+        for (const rows of batch) {
+          const bySymbol = new Map<string, RsiCandle[]>();
+          for (const row of rows) {
+            if (
+              typeof row.high !== "number" ||
+              typeof row.low !== "number" ||
+              typeof row.close !== "number"
+            ) {
+              continue;
+            }
+            const list = bySymbol.get(row.tradingSymbol) ?? [];
+            list.push({
+              date: row.date,
+              high: row.high,
+              low: row.low,
+              close: row.close,
+            });
+            bySymbol.set(row.tradingSymbol, list);
+          }
+          for (const [symbol, candles] of bySymbol) {
+            candles.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+            const result = detectDivergences(candles);
+            divergenceCacheRef.current.set(symbol, result);
+            merged[symbol] = result;
+          }
+        }
+        // Cache empty results for symbols with no usable history so the
+        // effect does not refetch them on every render.
+        for (const symbol of groups.slice(i, i + 3).flat()) {
+          if (!divergenceCacheRef.current.has(symbol)) {
+            const empty: DivergenceResult = {
+              hidden: [],
+              regular: [],
+              hasDoubleHidden: false,
+            };
+            divergenceCacheRef.current.set(symbol, empty);
+            merged[symbol] = empty;
+          }
+        }
+        setDivergenceBySymbol((prev) => ({ ...prev, ...merged }));
+      }
+      if (!cancelled) setDivergencePending(false);
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [stockData, rsiStrategyFilter, isTodayTab]);
 
   const handleSort = (col: string) => {
     if (col === sortCol) {
@@ -3132,6 +3333,86 @@ function MarketPageContent({
       }.`
     : "Scanning patterns…";
 
+  const strategyMatches = useCallback(
+    (result: DivergenceResult | undefined): boolean => {
+      if (!result) return false;
+      if (strategy === "hidden") return result.hidden.length > 0;
+      if (strategy === "regular") return result.regular.length > 0;
+      return result.hasDoubleHidden;
+    },
+    [strategy],
+  );
+
+  const strategyRows = useMemo(() => {
+    if (!rsiStrategyFilter) return stockData;
+    return stockData.filter((s) =>
+      strategyMatches(divergenceBySymbol[s.tradingSymbol ?? ""]),
+    );
+  }, [stockData, divergenceBySymbol, strategyMatches, rsiStrategyFilter]);
+
+  const bullishCount = useMemo(
+    () =>
+      rsiStrategyFilter
+        ? strategyRows.filter(
+            (s) => newestDirection(divergenceBySymbol[s.tradingSymbol ?? ""]) === "bullish",
+          ).length
+        : 0,
+    [strategyRows, divergenceBySymbol, rsiStrategyFilter],
+  );
+
+  const bearishCount = useMemo(
+    () =>
+      rsiStrategyFilter
+        ? strategyRows.filter(
+            (s) => newestDirection(divergenceBySymbol[s.tradingSymbol ?? ""]) === "bearish",
+          ).length
+        : 0,
+    [strategyRows, divergenceBySymbol, rsiStrategyFilter],
+  );
+
+  const pendingDivergenceSymbols = useMemo(() => {
+    if (!rsiStrategyFilter) return new Set<string>();
+    return new Set(
+      stockData
+        .map((s) => s.tradingSymbol)
+        .filter(
+          (s): s is string =>
+            typeof s === "string" &&
+            s.length > 0 &&
+            !(s in divergenceBySymbol),
+        ),
+    );
+  }, [stockData, divergenceBySymbol, rsiStrategyFilter]);
+
+  const divergenceCells = useMemo(() => {
+    const map: Record<string, Record<string, DivergenceCellData>> = {};
+    for (const [symbol, result] of Object.entries(divergenceBySymbol)) {
+      const cells: Record<string, DivergenceCellData> = {};
+      result.hidden.forEach((d, i) => {
+        if (i > 2) return;
+        const [priceId, rsiId] = DIVERGENCE_COLUMN_PAIRS[i];
+        const arrow = d.direction === "bullish" ? "▲" : "▼";
+        const when = `${d.second.date}`;
+        cells[priceId] = {
+          text: `₹${d.second.price.toFixed(2)} ${arrow}`,
+          csv: d.second.price.toFixed(2),
+          title: `${i + 1}${i === 0 ? "st" : i === 1 ? "nd" : "rd"} hidden ${d.direction} divergence · price low ₹${d.second.price.toFixed(2)} on ${when}`,
+          direction: d.direction,
+          pending: false,
+        };
+        cells[rsiId] = {
+          text: `${d.second.rsi.toFixed(1)} ${arrow}`,
+          csv: d.second.rsi.toFixed(1),
+          title: `${i + 1}${i === 0 ? "st" : i === 1 ? "nd" : "rd"} hidden ${d.direction} divergence · RSI ${d.second.rsi.toFixed(1)} on ${when}`,
+          direction: d.direction,
+          pending: false,
+        };
+      });
+      map[symbol] = cells;
+    }
+    return map;
+  }, [divergenceBySymbol]);
+
   const displayStockData = useMemo(() => {
     let data = stockData;
     if (onlyShowTechnicalMatches && hasActiveSignalColumns) {
@@ -3139,6 +3420,17 @@ function MarketPageContent({
     }
     if (pageLocalTechnicalFilters.length > 0) {
       data = data.filter(matchesTechnicalColumnFilters);
+    }
+    if (rsiStrategyFilter) {
+      data = data.filter((s) =>
+        strategyMatches(divergenceBySymbol[s.tradingSymbol ?? ""]),
+      );
+      if (rsiDirectionViews) {
+        data = data.filter(
+          (s) =>
+            newestDirection(divergenceBySymbol[s.tradingSymbol ?? ""]) === direction,
+        );
+      }
     }
     return data;
   }, [
@@ -3148,6 +3440,11 @@ function MarketPageContent({
     isMatchingStock,
     pageLocalTechnicalFilters,
     matchesTechnicalColumnFilters,
+    rsiStrategyFilter,
+    rsiDirectionViews,
+    strategyMatches,
+    divergenceBySymbol,
+    direction,
   ]);
 
   const handleRefresh = () => {
@@ -3274,6 +3571,15 @@ function MarketPageContent({
         }
         case "52W Hit":
           return stock.hit52High ? "52W High" : stock.hit52Low ? "52W Low" : "";
+        case "1st Price Low":
+        case "1st RSI Low":
+        case "2nd Lower Low":
+        case "2nd Lower High":
+        case "3rd Lower Low":
+        case "3rd Lower High":
+          return (
+            divergenceCells[stock.tradingSymbol ?? ""]?.[col]?.csv ?? ""
+          );
         default:
           return "";
       }
@@ -4352,6 +4658,46 @@ function MarketPageContent({
                       </button>
                     );
                   })
+                ) : rsiDirectionViews && !isPairTab ? (
+                  <>
+                    <button
+                      onClick={() => setDirection("bullish")}
+                      aria-pressed={direction === "bullish"}
+                      className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
+                        direction === "bullish"
+                          ? "bg-success dark:bg-emerald-400 text-white dark:text-zinc-950 shadow-xs"
+                          : "text-success dark:text-emerald-300 hover:bg-success/10 dark:bg-emerald-400/10"
+                      }`}
+                    >
+                      Bullish ({bullishCount})
+                    </button>
+                    <button
+                      onClick={() => setDirection("bearish")}
+                      aria-pressed={direction === "bearish"}
+                      className={`flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold transition-colors ${
+                        direction === "bearish"
+                          ? "bg-error dark:bg-rose-400 text-white dark:text-zinc-950 shadow-xs"
+                          : "text-error dark:text-rose-300 hover:bg-error/10 dark:bg-rose-400/10"
+                      }`}
+                    >
+                      Bearish ({bearishCount})
+                    </button>
+                    <label className="flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-bold text-muted-foreground">
+                      Strategy
+                      <select
+                        value={strategy}
+                        onChange={(e) => setStrategy(e.target.value as RsiStrategy)}
+                        aria-label="Divergence strategy"
+                        className="h-7 rounded-md border border-border bg-background px-1.5 text-xs font-bold text-foreground"
+                      >
+                        {RSI_STRATEGY_OPTIONS.map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
                 ) : (
                   <>
                     {!isPairTab && (
@@ -4624,6 +4970,11 @@ function MarketPageContent({
                     Syncing live technical signals...
                   </div>
                 )}
+                {rsiStrategyFilter && divergencePending && (
+                  <div className="mt-2 text-[11px] text-primary font-medium animate-pulse">
+                    Computing RSI divergences for this page…
+                  </div>
+                )}
                 {addedColumnsError && (
                   <div className="mt-2 text-[11px] text-error dark:text-rose-400 font-medium">
                     {addedColumnsError}
@@ -4671,6 +5022,8 @@ function MarketPageContent({
                 onChartPatternFilterChange={setChartPatternFilter}
                 chartPatternCellForStock={chartPatternCellForStock}
                 patternScopeText={patternScopeText}
+                divergenceCells={divergenceCells}
+                divergencePendingSymbols={pendingDivergenceSymbols}
               />
             </div>
           </>
@@ -4700,6 +5053,9 @@ export function MarketPerformancePage({
   visibleTabs,
   tabLabels,
   extraHiddenColumns,
+  extraToggleableColumns,
+  rsiDirectionViews,
+  rsiStrategyFilter,
   pageTitle,
   pageDescription,
 }: {
@@ -4729,6 +5085,12 @@ export function MarketPerformancePage({
   tabLabels?: Readonly<Record<string, string>>;
   /** Drop these base columns in addition to the pattern columns. */
   extraHiddenColumns?: readonly string[];
+  /** Extra show/hide checkboxes in the column menu (e.g. LTP/Change/%Change). */
+  extraToggleableColumns?: readonly string[];
+  /** Replace the All/Gainers/Losers/Unchanged switch with Bullish/Bearish. */
+  rsiDirectionViews?: boolean;
+  /** RSI divergence columns + Strategy filter (RSI page only). */
+  rsiStrategyFilter?: boolean;
   /** Override the vgs-theme page header (default: Total Market Performance). */
   pageTitle?: string;
   pageDescription?: string;
@@ -4744,6 +5106,9 @@ export function MarketPerformancePage({
         visibleTabs={visibleTabs}
         tabLabels={tabLabels}
         extraHiddenColumns={extraHiddenColumns}
+        extraToggleableColumns={extraToggleableColumns}
+        rsiDirectionViews={rsiDirectionViews}
+        rsiStrategyFilter={rsiStrategyFilter}
         pageTitle={pageTitle}
         pageDescription={pageDescription}
       />

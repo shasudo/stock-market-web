@@ -16,8 +16,11 @@ export default function RsiPreviewPage() {
         "Candlestick",
         "Chart Patterns",
       ]}
+      extraToggleableColumns={["LTP", "Change", "% Change"]}
+      rsiDirectionViews
+      rsiStrategyFilter
       pageTitle="RSI"
-      pageDescription="Today's market with per-column filters"
+      pageDescription="Today's market with RSI divergence columns, per-column filters"
     />
   );
 }
