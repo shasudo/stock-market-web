@@ -671,22 +671,25 @@ function PastMultibaggersContent() {
         <table className="w-full min-w-[1400px] border-collapse text-xs">
           <thead className="sticky top-0 z-10 shadow-md">
             <tr className="text-white">
-              <th className="border bg-orange-500 px-2 py-2 text-left font-bold" rowSpan={2}>
+              <th className="border bg-slate-700 px-2 py-2 text-left font-bold" rowSpan={2}>
                 S No
               </th>
-              <th className="border bg-orange-500 px-2 py-1 text-center font-bold" colSpan={5}>
+              <th className="border bg-teal-700 px-2 py-1 text-center font-bold" colSpan={5}>
                 Brief Details of the Company
               </th>
-              <th className="border bg-orange-500 px-2 py-1 text-center font-bold" colSpan={3}>
+              <th className="border bg-amber-600 px-2 py-1 text-center font-bold" colSpan={3}>
                 Pre - Momentum Price details
               </th>
-              <th className="border bg-orange-500 px-2 py-1 text-center font-bold" colSpan={4}>
+              <th className="border bg-emerald-700 px-2 py-1 text-center font-bold" colSpan={4}>
                 Post - Momentum Price details
               </th>
             </tr>
             <tr className="text-white">
-              {COLUMNS.map((c) => (
-                <th key={c.key} className="border bg-orange-600 px-2 py-2 font-semibold">
+              {COLUMNS.map((c, i) => (
+                <th
+                  key={c.key}
+                  className={`border px-2 py-2 font-semibold ${i < 5 ? "bg-teal-800" : i < 8 ? "bg-amber-700" : "bg-emerald-800"}`}
+                >
                   {c.sortable ? (
                     <button
                       type="button"
