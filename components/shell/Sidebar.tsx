@@ -306,9 +306,14 @@ const SECTIONS: Section[] = [
         label: "Screening Table",
         icon: Table,
       },
+    ],
+  },
+  {
+    title: "VGS Reddy",
+    items: [
       {
         href: "/screeners/vgsreddy-strategies",
-        label: "VGS Reddy",
+        label: "Guna",
         icon: Star,
       },
     ],
@@ -358,6 +363,11 @@ const SECTIONS: Section[] = [
         href: "/screeners/past-multibaggers",
         label: "Past Multibaggers",
         icon: Star,
+      },
+      {
+        href: "/preview/rsi",
+        label: "RSI",
+        icon: Gauge,
       },
     ],
   },

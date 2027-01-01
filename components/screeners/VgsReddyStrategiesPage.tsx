@@ -194,7 +194,7 @@ interface ScreeningPaginationInfo {
 }
 
 const sourceTabs: { id: SourceTab; label: string; icon: typeof Eye }[] = [
-  { id: "screening", label: "Screening Table", icon: ScanSearch },
+  { id: "screening", label: "Guna", icon: ScanSearch },
   { id: "watchlist", label: "Watchlist", icon: Eye },
   { id: "preposition", label: "Preposition Watchlist", icon: Eye },
   { id: "paper-trading", label: "Paper Trading", icon: FileText },
@@ -2406,7 +2406,7 @@ interface SourceNavItem {
 }
 
 const SOURCE_NAV_ITEMS: readonly SourceNavItem[] = [
-  { label: "Screening Table", tab: "screening", icon: Table },
+  { label: "Guna", tab: "screening", icon: Table },
   {
     label: "Watchlist",
     icon: Eye,
@@ -2611,7 +2611,15 @@ export default function VgsReddyStrategiesPage() {
   const [tableSort, setTableSort] = useState<TableSort | null>(null);
   const [pageJumpInput, setPageJumpInput] = useState("");
   const [selectedTimeframes, setSelectedTimeframes] = useState<Set<string>>(
-    new Set(),
+    () => {
+      if (typeof window === "undefined") return new Set<string>();
+      try {
+        const raw = localStorage.getItem(SELECTED_TIMEFRAMES_STORAGE_KEY);
+        return raw ? new Set<string>(JSON.parse(raw)) : new Set<string>();
+      } catch {
+        return new Set<string>();
+      }
+    },
   );
   const [customTimeframes, setCustomTimeframes] = useState<
     Record<TimeUnit, number[]>
@@ -2654,15 +2662,6 @@ export default function VgsReddyStrategiesPage() {
       return empty;
     }
   });
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SELECTED_TIMEFRAMES_STORAGE_KEY);
-      if (raw) setSelectedTimeframes(new Set(JSON.parse(raw)));
-    } catch {
-      // ignore malformed/unavailable storage
-    }
-  }, []);
 
   useEffect(() => {
     try {

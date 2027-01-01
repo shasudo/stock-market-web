@@ -1787,12 +1787,26 @@ function MarketPageContent({
   theme = "terminal",
   includeEtfs = false,
   hidePatternColumns = false,
+  visibleTabs,
+  tabLabels,
+  extraHiddenColumns,
+  pageTitle,
+  pageDescription,
 }: {
   enableAddColumns?: boolean;
   settingsScope?: string;
   theme?: MarketPageTheme;
   includeEtfs?: boolean;
   hidePatternColumns?: boolean;
+  /** Restrict the timeframe tab bar to these tab ids (default: all tabs). */
+  visibleTabs?: readonly string[];
+  /** Override tab button labels, e.g. { today: "RSI" }. */
+  tabLabels?: Readonly<Record<string, string>>;
+  /** Drop these base columns in addition to the pattern columns. */
+  extraHiddenColumns?: readonly string[];
+  /** Override the vgs-theme page header (default: Total Market Performance). */
+  pageTitle?: string;
+  pageDescription?: string;
 }) {
   const vgs = theme === "vgs";
   const router = useRouter();
@@ -2184,7 +2198,7 @@ function MarketPageContent({
 
   const exchanges = EXCHANGE_OPTIONS;
 
-  const allTabs: { id: string; label: string; icon: LucideIcon }[] = [
+  const baseTabs: { id: string; label: string; icon: LucideIcon }[] = [
     { id: "today", label: "Today Markets", icon: CalendarCheck },
     { id: "intraday", label: "Intraday Wise", icon: Clock },
     { id: "days", label: "Days Wise", icon: CalendarDays },
@@ -2197,6 +2211,11 @@ function MarketPageContent({
     { id: "52weeks", label: "52 Weeks Gainers & Losers", icon: Trophy },
     { id: "all_time", label: "All Time Gainers & Losers", icon: Award },
   ];
+  const allTabs = baseTabs
+    .filter((t) => !visibleTabs || visibleTabs.includes(t.id))
+    .map((t) =>
+      tabLabels?.[t.id] ? { ...t, label: tabLabels[t.id] as string } : t,
+    );
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedFilters(filters), 300);
@@ -2243,7 +2262,9 @@ function MarketPageContent({
   const isTodayTab = activeTab === "today";
   // Total Market hides pattern columns until a candlestick filter is picked,
   // when the single consolidated "Candlestick" column joins the table.
+  const extraHiddenSet = new Set(extraHiddenColumns ?? []);
   const keepBaseColumn = (col: string) =>
+    !extraHiddenSet.has(col) &&
     shouldShowPatternSummaryColumn(
       col,
       hidePatternColumns,
@@ -3384,8 +3405,11 @@ function MarketPageContent({
       <div className="w-full">
         {vgs && (
           <PageHeader
-            title="Total Market Performance"
-            description="Breadth, movers and performance across every listed stock"
+            title={pageTitle ?? "Total Market Performance"}
+            description={
+              pageDescription ??
+              "Breadth, movers and performance across every listed stock"
+            }
             icon={Activity}
             className="mb-3"
           />
@@ -4673,6 +4697,11 @@ export function MarketPerformancePage({
   theme = "terminal",
   includeEtfs = false,
   hidePatternColumns = false,
+  visibleTabs,
+  tabLabels,
+  extraHiddenColumns,
+  pageTitle,
+  pageDescription,
 }: {
   enableAddColumns?: boolean;
   /**
@@ -4694,6 +4723,15 @@ export function MarketPerformancePage({
   includeEtfs?: boolean;
   /** Drop the Candlestick / Chart Patterns summary columns entirely. */
   hidePatternColumns?: boolean;
+  /** Restrict the timeframe tab bar to these tab ids (default: all tabs). */
+  visibleTabs?: readonly string[];
+  /** Override tab button labels, e.g. { today: "RSI" }. */
+  tabLabels?: Readonly<Record<string, string>>;
+  /** Drop these base columns in addition to the pattern columns. */
+  extraHiddenColumns?: readonly string[];
+  /** Override the vgs-theme page header (default: Total Market Performance). */
+  pageTitle?: string;
+  pageDescription?: string;
 }) {
   return (
     <Suspense fallback={<MarketPageLoading />}>
@@ -4703,6 +4741,11 @@ export function MarketPerformancePage({
         theme={theme}
         includeEtfs={includeEtfs}
         hidePatternColumns={hidePatternColumns}
+        visibleTabs={visibleTabs}
+        tabLabels={tabLabels}
+        extraHiddenColumns={extraHiddenColumns}
+        pageTitle={pageTitle}
+        pageDescription={pageDescription}
       />
     </Suspense>
   );
