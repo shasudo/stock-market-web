@@ -128,7 +128,7 @@ const EMPTY_COLUMN_FILTERS: ColumnFilters = {
   mcapPeakMax: "",
   peakMin: "",
   peakMax: "",
-  retMin: "2",
+  retMin: "",
   retMax: "",
 };
 
@@ -652,13 +652,6 @@ function PastMultibaggersContent() {
           </span>
         </div>
 
-        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-          Notes: 1) Pre-momentum price takes the price swing low when momentum starts. 2) If there
-          is a pullback, the swing low (or sideways phase) inside the period sets the time window
-          shown. 3) Every stock that performed in the chosen period is shown, even ones that have
-          since corrected — peak uses the period high (52-week high for 1Y, all-time high otherwise),
-          so corrected multibaggers stay in the list.
-        </p>
       </div>
 
       {error ? (
