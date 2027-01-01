@@ -14,7 +14,6 @@ import {
 import { AuthGuard } from "@/components/common/AuthGuard";
 import { PageHeader } from "@/components/ds";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
-import { SearchInput } from "@/components/common/SearchInput";
 import apiClient, { isSuccessfulApiResponse } from "@/lib/api-client";
 import { unwrapApiEnvelope } from "@/lib/api-envelope";
 import { formatMarketCap } from "@/lib/format";
@@ -92,6 +91,69 @@ function formatMultiple(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "—";
   return `${value.toFixed(2)}x`;
 }
+
+interface ColumnFilters {
+  readonly company: string;
+  readonly eqMin: string;
+  readonly eqMax: string;
+  readonly promMin: string;
+  readonly promMax: string;
+  readonly startMin: string;
+  readonly startMax: string;
+  readonly avgMin: string;
+  readonly avgMax: string;
+  readonly mcapStartMin: string;
+  readonly mcapStartMax: string;
+  readonly mcapPeakMin: string;
+  readonly mcapPeakMax: string;
+  readonly peakMin: string;
+  readonly peakMax: string;
+  readonly retMin: string;
+  readonly retMax: string;
+}
+
+const EMPTY_COLUMN_FILTERS: ColumnFilters = {
+  company: "",
+  eqMin: "",
+  eqMax: "",
+  promMin: "",
+  promMax: "",
+  startMin: "",
+  startMax: "",
+  avgMin: "",
+  avgMax: "",
+  mcapStartMin: "",
+  mcapStartMax: "",
+  mcapPeakMin: "",
+  mcapPeakMax: "",
+  peakMin: "",
+  peakMax: "",
+  retMin: "2",
+  retMax: "",
+};
+
+function toFilterNumber(value: string): number | null {
+  if (value.trim() === "") return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+function inRange(value: number | null, min: string, max: string): boolean {
+  if (value === null || !Number.isFinite(value)) return false;
+  const lo = toFilterNumber(min);
+  const hi = toFilterNumber(max);
+  if (lo !== null && value < lo) return false;
+  if (hi !== null && value > hi) return false;
+  return true;
+}
+
+function inRangeOrUnfiltered(value: number | null, min: string, max: string): boolean {
+  if (toFilterNumber(min) === null && toFilterNumber(max) === null) return true;
+  return inRange(value, min, max);
+}
+
+const FILTER_INPUT_CLASS =
+  "h-7 w-full rounded-md border border-border bg-background px-1.5 text-[11px] font-normal text-foreground placeholder:text-muted-foreground";
 
 function isLiveStock(value: unknown): value is LiveStock {
   if (value === null || typeof value !== "object") return false;
@@ -203,10 +265,21 @@ function PastMultibaggersContent() {
   const [period, setPeriod] = useState<PeriodId>("5Y");
   const [from, setFrom] = useState("2020-01-01");
   const [to, setTo] = useState(todayIso());
-  const [search, setSearch] = useState("");
   const [sector, setSector] = useState("All");
   const [industry, setIndustry] = useState("All");
-  const [minMultiple, setMinMultiple] = useState("2");
+  const [colFilters, setColFilters] = useState<ColumnFilters>(EMPTY_COLUMN_FILTERS);
+
+  const setColFilter = (key: keyof ColumnFilters, value: string): void => {
+    setColFilters((f) => ({ ...f, [key]: value }));
+    setPage(1);
+  };
+
+  const resetAllFilters = (): void => {
+    setSector("All");
+    setIndustry("All");
+    setColFilters(EMPTY_COLUMN_FILTERS);
+    setPage(1);
+  };
   const [sortKey, setSortKey] = useState<SortKey>("returnMultiple");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
@@ -290,7 +363,7 @@ function PastMultibaggersContent() {
         setRefreshing(false);
       }
     }
-  }, [period, from, to]);
+  }, [period, from, to, setPage]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -314,9 +387,11 @@ function PastMultibaggersContent() {
     return ["All", ...[...set].sort()];
   }, [stocks, sector]);
 
-  const rows = useMemo<MultibaggerRow[]>(() => {
-    const q = search.trim().toLowerCase();
-    const minMult = Number(minMultiple);
+  const promoterFilterActive =
+    toFilterNumber(colFilters.promMin) !== null || toFilterNumber(colFilters.promMax) !== null;
+
+  const baseRows = useMemo<MultibaggerRow[]>(() => {
+    const q = colFilters.company.trim().toLowerCase();
     return stocks
       .filter((s) => (sector === "All" ? true : s.sector === sector))
       .filter((s) => (industry === "All" ? true : s.industry === industry))
@@ -327,11 +402,35 @@ function PastMultibaggersContent() {
       )
       .map((s) => toRow(s, activePctKey, period))
       .filter((r) =>
-        Number.isFinite(minMult) && minMult > 0 && r.returnMultiple !== null
-          ? (r.returnMultiple as number) >= minMult
-          : true,
-      );
-  }, [stocks, sector, industry, search, minMultiple, activePctKey, period]);
+        inRangeOrUnfiltered(r.equityShares !== null ? r.equityShares / 1e7 : null, colFilters.eqMin, colFilters.eqMax),
+      )
+      .filter((r) => inRangeOrUnfiltered(r.startPrice, colFilters.startMin, colFilters.startMax))
+      .filter((r) => inRangeOrUnfiltered(r.avgStartPrice, colFilters.avgMin, colFilters.avgMax))
+      .filter((r) =>
+        inRangeOrUnfiltered(r.mcapStart !== null ? r.mcapStart / 1e7 : null, colFilters.mcapStartMin, colFilters.mcapStartMax),
+      )
+      .filter((r) =>
+        inRangeOrUnfiltered(r.mcapPeak !== null ? r.mcapPeak / 1e7 : null, colFilters.mcapPeakMin, colFilters.mcapPeakMax),
+      )
+      .filter((r) => inRangeOrUnfiltered(r.peakPrice, colFilters.peakMin, colFilters.peakMax))
+      .filter((r) => inRangeOrUnfiltered(r.returnMultiple, colFilters.retMin, colFilters.retMax));
+  }, [stocks, sector, industry, colFilters, activePctKey, period]);
+
+  const rows = useMemo<MultibaggerRow[]>(() => {
+    if (!promoterFilterActive) return baseRows;
+    return baseRows.filter((r) => {
+      const p = promoters[r.symbol];
+      return typeof p === "number" && inRange(p, colFilters.promMin, colFilters.promMax);
+    });
+  }, [baseRows, promoters, promoterFilterActive, colFilters.promMin, colFilters.promMax]);
+
+  const excludedUnloadedPromoters = useMemo(
+    () =>
+      promoterFilterActive
+        ? baseRows.filter((r) => typeof promoters[r.symbol] !== "number").length
+        : 0,
+    [baseRows, promoters, promoterFilterActive],
+  );
 
   const sorted = useMemo(() => {
     const dir = sortDir === "asc" ? 1 : -1;
@@ -526,67 +625,31 @@ function PastMultibaggersContent() {
           </button>
         </div>
 
-        <div className="mt-3 grid gap-3 md:grid-cols-4">
-          <SearchInput
-            value={search}
-            onChange={(v) => {
-              setSearch(v);
-              setPage(1);
-            }}
-            placeholder="Search company or symbol..."
-          />
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            Sector
-            <select
-              value={sector}
-              onChange={(e) => {
-                setSector(e.target.value);
-                setIndustry("All");
-                setPage(1);
-              }}
-              className="h-9 flex-1 rounded-lg border border-border bg-background px-2 text-foreground"
-            >
-              {sectors.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            Industry
-            <select
-              value={industry}
-              onChange={(e) => {
-                setIndustry(e.target.value);
-                setPage(1);
-              }}
-              className="h-9 flex-1 rounded-lg border border-border bg-background px-2 text-foreground"
-            >
-              {industries.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            Min return
-            <select
-              value={minMultiple}
-              onChange={(e) => {
-                setMinMultiple(e.target.value);
-                setPage(1);
-              }}
-              className="h-9 flex-1 rounded-lg border border-border bg-background px-2 text-foreground"
-            >
-              {["1", "2", "3", "5", "10", "20"].map((m) => (
-                <option key={m} value={m}>
-                  {m}x and above
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          >
+            Reset filters
+          </button>
+          {excludedUnloadedPromoters > 0 ? (
+            <span className="text-[11px] text-muted-foreground">
+              {excludedUnloadedPromoters.toLocaleString("en-IN")} rows hidden by the Promoter % filter
+              (holding not loaded yet).{" "}
+              <button
+                type="button"
+                onClick={() => void loadPagePromoters()}
+                className="font-semibold text-primary hover:underline"
+              >
+                Load promoters on page
+              </button>
+            </span>
+          ) : null}
+          <span className="text-[11px] text-muted-foreground">
+            Every column filters below its header — ranges are min to max, blank means no limit.
+            M Cap in ₹ Cr, shares in Cr, prices in ₹, return in multiples, promoter in %.
+          </span>
         </div>
 
         <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
@@ -647,6 +710,182 @@ function PastMultibaggersContent() {
                   )}
                 </th>
               ))}
+            </tr>
+            <tr className="bg-card text-foreground">
+              <th className="border px-1 py-1" aria-label="No filter" />
+              <th className="border px-1 py-1">
+                <input
+                  value={colFilters.company}
+                  onChange={(e) => setColFilter("company", e.target.value)}
+                  placeholder="Company…"
+                  aria-label="Filter company"
+                  className={FILTER_INPUT_CLASS}
+                />
+              </th>
+              <th className="border px-1 py-1">
+                <select
+                  value={sector}
+                  onChange={(e) => {
+                    setSector(e.target.value);
+                    setIndustry("All");
+                    setPage(1);
+                  }}
+                  aria-label="Filter sector"
+                  className={FILTER_INPUT_CLASS}
+                >
+                  {sectors.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </th>
+              <th className="border px-1 py-1">
+                <select
+                  value={industry}
+                  onChange={(e) => {
+                    setIndustry(e.target.value);
+                    setPage(1);
+                  }}
+                  aria-label="Filter industry"
+                  className={FILTER_INPUT_CLASS}
+                >
+                  {industries.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </th>
+              <th className="border px-1 py-1">
+                <div className="flex gap-1">
+                  <input
+                    type="number" min="0" value={colFilters.eqMin}
+                    onChange={(e) => setColFilter("eqMin", e.target.value)}
+                    placeholder="Min Cr" aria-label="Minimum equity shares in crores"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                  <input
+                    type="number" min="0" value={colFilters.eqMax}
+                    onChange={(e) => setColFilter("eqMax", e.target.value)}
+                    placeholder="Max Cr" aria-label="Maximum equity shares in crores"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                </div>
+              </th>
+              <th className="border px-1 py-1">
+                <div className="flex gap-1">
+                  <input
+                    type="number" min="0" max="100" value={colFilters.promMin}
+                    onChange={(e) => setColFilter("promMin", e.target.value)}
+                    placeholder="Min %" aria-label="Minimum promoter percent"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                  <input
+                    type="number" min="0" max="100" value={colFilters.promMax}
+                    onChange={(e) => setColFilter("promMax", e.target.value)}
+                    placeholder="Max %" aria-label="Maximum promoter percent"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                </div>
+              </th>
+              <th className="border px-1 py-1">
+                <div className="flex gap-1">
+                  <input
+                    type="number" min="0" value={colFilters.startMin}
+                    onChange={(e) => setColFilter("startMin", e.target.value)}
+                    placeholder="Min ₹" aria-label="Minimum pre-momentum price"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                  <input
+                    type="number" min="0" value={colFilters.startMax}
+                    onChange={(e) => setColFilter("startMax", e.target.value)}
+                    placeholder="Max ₹" aria-label="Maximum pre-momentum price"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                </div>
+              </th>
+              <th className="border px-1 py-1">
+                <div className="flex gap-1">
+                  <input
+                    type="number" min="0" value={colFilters.avgMin}
+                    onChange={(e) => setColFilter("avgMin", e.target.value)}
+                    placeholder="Min ₹" aria-label="Minimum average start price"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                  <input
+                    type="number" min="0" value={colFilters.avgMax}
+                    onChange={(e) => setColFilter("avgMax", e.target.value)}
+                    placeholder="Max ₹" aria-label="Maximum average start price"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                </div>
+              </th>
+              <th className="border px-1 py-1">
+                <div className="flex gap-1">
+                  <input
+                    type="number" min="0" value={colFilters.mcapStartMin}
+                    onChange={(e) => setColFilter("mcapStartMin", e.target.value)}
+                    placeholder="Min Cr" aria-label="Minimum start market cap in crores"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                  <input
+                    type="number" min="0" value={colFilters.mcapStartMax}
+                    onChange={(e) => setColFilter("mcapStartMax", e.target.value)}
+                    placeholder="Max Cr" aria-label="Maximum start market cap in crores"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                </div>
+              </th>
+              <th className="border px-1 py-1">
+                <div className="flex gap-1">
+                  <input
+                    type="number" min="0" value={colFilters.mcapPeakMin}
+                    onChange={(e) => setColFilter("mcapPeakMin", e.target.value)}
+                    placeholder="Min Cr" aria-label="Minimum peak market cap in crores"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                  <input
+                    type="number" min="0" value={colFilters.mcapPeakMax}
+                    onChange={(e) => setColFilter("mcapPeakMax", e.target.value)}
+                    placeholder="Max Cr" aria-label="Maximum peak market cap in crores"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                </div>
+              </th>
+              <th className="border px-1 py-1" aria-label="No filter for momentum period" />
+              <th className="border px-1 py-1">
+                <div className="flex gap-1">
+                  <input
+                    type="number" min="0" value={colFilters.peakMin}
+                    onChange={(e) => setColFilter("peakMin", e.target.value)}
+                    placeholder="Min ₹" aria-label="Minimum peak price"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                  <input
+                    type="number" min="0" value={colFilters.peakMax}
+                    onChange={(e) => setColFilter("peakMax", e.target.value)}
+                    placeholder="Max ₹" aria-label="Maximum peak price"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                </div>
+              </th>
+              <th className="border px-1 py-1">
+                <div className="flex gap-1">
+                  <input
+                    type="number" min="0" value={colFilters.retMin}
+                    onChange={(e) => setColFilter("retMin", e.target.value)}
+                    placeholder="Min x" aria-label="Minimum return multiple"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                  <input
+                    type="number" min="0" value={colFilters.retMax}
+                    onChange={(e) => setColFilter("retMax", e.target.value)}
+                    placeholder="Max x" aria-label="Maximum return multiple"
+                    className={FILTER_INPUT_CLASS}
+                  />
+                </div>
+              </th>
             </tr>
           </thead>
           <tbody>
